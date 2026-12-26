@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+*.pem
+*.key
+*.secret
+
+# Testing & tooling
+.pytest_cache/
+backend/.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime & generated vector/BM25/SQLite indexes (recreated via scripts/run_indexing.py)
+# Source PDFs (data/raw/), Phase 2.1 JSON (data/processed/, data/structured/*.json),
+# and evaluation dataset/results (data/evaluation/) remain tracked intentionally.
+storage/qdrant/*
+!storage/qdrant/.gitkeep
+storage/bm25_index.json
+data/structured/*.db
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.env
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
