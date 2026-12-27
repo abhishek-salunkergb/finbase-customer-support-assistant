@@ -1,10 +1,10 @@
 # Git & environments
 .git/
 .gitignore
+.gitattributes
+.python-version
 .env
 .env.*
-!.env.example
-!frontend/.env.example
 backend/.venv/
 venv/
 .venv/
@@ -13,6 +13,8 @@ venv/
 **/__pycache__/
 **/*.py[cod]
 backend/.pytest_cache/
+backend/pytest.ini
+backend/tests/
 .pytest_cache/
 .coverage
 htmlcov/
@@ -20,6 +22,16 @@ htmlcov/
 # Frontend build & node dependencies
 frontend/node_modules/
 frontend/dist/
+
+# Development-only scripts, evaluation, and offline ingestion inputs
+data/evaluation/
+data/raw/
+data/processed/extracted_sections.json
+data/processed/extracted_tables.json
+scripts/run_evaluation.py
+scripts/manual_gemini_check.py
+scripts/run_ingestion.py
+README.md
 
 # Disposable runtime databases/indexes (stored on persistent host mount, not image layer)
 data/structured/*.db
@@ -40,6 +52,9 @@ deploy/nginx/ssl.conf
 docs/
 logs/
 *.log
+*.tmp
+*.bak
+*.orig
 .vscode/
 .idea/
 .DS_Store

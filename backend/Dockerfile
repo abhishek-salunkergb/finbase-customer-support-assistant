@@ -21,12 +21,10 @@ RUN pip install --upgrade pip \
     && pip install --extra-index-url https://download.pytorch.org/whl/cpu -r /app/backend/requirements.txt
 
 COPY backend/app /app/backend/app
-COPY backend/pytest.ini /app/backend/pytest.ini
-COPY scripts /app/scripts
-COPY data/raw /app/data/raw
-COPY data/processed /app/data/processed
-COPY data/structured /app/data/structured
-COPY data/evaluation /app/data/evaluation
+COPY scripts/run_indexing.py /app/scripts/run_indexing.py
+COPY data/processed/extracted_documents.json /app/data/processed/extracted_documents.json
+COPY data/structured/policy_records.json /app/data/structured/policy_records.json
+COPY data/structured/data_quality_issues.json /app/data/structured/data_quality_issues.json
 COPY deploy/entrypoint.sh /app/entrypoint.sh
 
 RUN chmod +x /app/entrypoint.sh \
