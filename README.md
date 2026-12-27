@@ -36,7 +36,7 @@ FinBase Assistant solves this by separating authoritative structured storage (SQ
 | **Lexical Retrieval** | `rank-bm25` (`BM25Okapi`) with custom financial tokenization + SHA-256 verified persistence |
 | **LLM Integration** | Google Gemini (`gemini-3.5-flash-lite` default) via `langchain-google-genai` |
 | **Frontend** | React 18, Vite 5, JavaScript, plain modular CSS |
-| **Testing** | Pytest, FastAPI `TestClient` |
+| **Evaluation** | Real-pipeline evaluation runner (`backend/evaluation/evaluate.py`) |
 
 ---
 
@@ -86,25 +86,17 @@ User Question (React UI ─► POST /api/v1/chat or POST /api/v1/chat/stream)
 
 ---
 
-## 6. Evaluation Methodology & Measured Results
+## 6. Evaluation
 
-Evaluated deterministically via `scripts/run_evaluation.py` against [retrieval_eval_dataset.json](data/evaluation/retrieval_eval_dataset.json) (**48 grounded queries** across 9 categories with graded `nDCG@5` labels `0/1/2`):
+`backend/evaluation/evaluate.py` runs the real hybrid retrieval + policy validation pipeline (and Gemini answer generation when `GOOGLE_API_KEY` or `GEMINI_API_KEY` is configured) against [test_questions.json](backend/evaluation/test_questions.json), reporting retrieved clauses, RRF scores, active conflicts, warnings, and citations without hardcoded or mocked results:
 
-| Method | Recall@5 | Recall@10 | Precision@5 | MRR | nDCG@5 |
-|---|---:|---:|---:|---:|---:|
-| **Dense** (`BAAI/bge-small-en-v1.5`) | **0.7848** | 0.8738 | **0.5167** | 0.9132 | **0.7498** |
-| **BM25** (`rank-bm25`, financial tokenizer) | 0.7179 | 0.8458 | 0.4667 | **0.9243** | 0.6776 |
-| **Hybrid RRF** (`k=60`) | 0.7735 | **0.8887** | 0.5042 | 0.9184 | 0.7258 |
+```powershell
+# Run retrieval + Gemini answer evaluation (uses .env API key if configured)
+.\backend\.venv\Scripts\python.exe backend\evaluation\evaluate.py
 
-**Analysis:** Hybrid RRF achieves the highest **Recall@10 (`0.8887`)**, while Dense leads **Recall@5 (`0.7848`)**, **Precision@5 (`0.5167`)**, and **nDCG@5 (`0.7498`)**, and BM25 leads **MRR (`0.9243`)**. Exact identifiers (`U69`, `SAV-OPS-401`, `CC-SEC-404`, `FOIR`) favor BM25, while paraphrased queries favor Dense embeddings.
-
-**Policy-Aware Safety Validation (Validated Hybrid Pipeline):**
-- Unique unresolved conflicts surfaced: **6 / 6 (1.0000)** (`7 / 7` conflict-query checks)
-- Quarantined numeral queries flagged uncertain: **4 / 4 (1.0000)** covering **2 / 2** unique corrupted numerals (`I5,00,0`, `I1,00,0`), including cross-document `EVAL-048`
-- All uncertainty-labeled queries: **6 / 6 (1.0000)**
-- Missing TOC section warnings emitted: **5 / 5 (1.0000)**
-
-Full breakdown: [retrieval_evaluation_report.md](docs/retrieval_evaluation_report.md).
+# Run retrieval + policy-validation checks offline without Gemini API calls
+.\backend\.venv\Scripts\python.exe backend\evaluation\evaluate.py --retrieval-only
+```
 
 ---
 
@@ -112,7 +104,7 @@ Full breakdown: [retrieval_evaluation_report.md](docs/retrieval_evaluation_repor
 
 ```text
 finbase-customer-support-assistant/
-├── .dockerignore                # Excludes dev files, tests, and local caches from Docker builds
+├── .dockerignore                # Excludes dev files, evaluation, and local caches from Docker builds
 ├── .env.example                 # Backend local environment template (no secrets)
 ├── .gitattributes               # Enforces LF line endings for shell/Nginx deployment files
 ├── .gitignore                   # Excludes secrets, virtualenvs, node_modules, and runtime indexes
@@ -120,20 +112,20 @@ finbase-customer-support-assistant/
 ├── README.md
 ├── backend/
 │   ├── Dockerfile               # ARM64/x86_64 Python 3.12 production container image
-│   ├── pytest.ini
 │   ├── requirements.txt
-│   ├── app/
-│   │   ├── main.py              # FastAPI app factory, CORS, lifespan, middleware
-│   │   ├── api/                 # DI container, router, routes (health, knowledge, retrieval, chat)
-│   │   ├── core/                # Settings, logging, custom exceptions
-│   │   ├── evaluation/          # IR metrics and evaluation runner
-│   │   ├── ingestion/           # PyMuPDF extractor, parser, normalizer, deduplicator, auditor
-│   │   ├── models/              # SQLAlchemy ORM & ingestion Pydantic models
-│   │   ├── rag/                 # BGE embeddings, BM25, Hybrid RRF, reranker hook, policy validator
-│   │   ├── repositories/        # SQLite & Qdrant repositories
-│   │   ├── schemas/             # Pydantic v2 API schemas
-│   │   └── services/            # Knowledge, Retrieval, and Gemini Answer services
-│   └── tests/                   # Automated pytest suite (60 tests)
+│   ├── evaluation/
+│   │   ├── evaluate.py          # Real-pipeline evaluation runner
+│   │   └── test_questions.json  # Policy, conflict, quarantine, missing-section, and OOS questions
+│   └── app/
+│       ├── main.py              # FastAPI app factory, CORS, lifespan, middleware
+│       ├── api/                 # DI container, router, routes (health, knowledge, retrieval, chat)
+│       ├── core/                # Settings, logging, custom exceptions
+│       ├── ingestion/           # PyMuPDF extractor, parser, normalizer, deduplicator, auditor
+│       ├── models/              # SQLAlchemy ORM & ingestion Pydantic models
+│       ├── rag/                 # BGE embeddings, BM25, Hybrid RRF, reranker hook, policy validator
+│       ├── repositories/        # SQLite & Qdrant repositories
+│       ├── schemas/             # Pydantic v2 API schemas
+│       └── services/            # Knowledge, Retrieval, and Gemini Answer services
 ├── frontend/
 │   ├── .env.example             # Frontend Vite API URL template
 │   ├── Dockerfile               # Multi-stage Vite build -> lightweight Nginx 1.27 Alpine image
@@ -158,11 +150,12 @@ finbase-customer-support-assistant/
 ├── data/
 │   ├── raw/                     # 6 original FinBase policy PDFs (sample_1.pdf .. sample_6.pdf)
 │   ├── processed/               # Extracted documents, sections, and tables JSON
-│   ├── structured/              # Policy JSON artifacts & generated SQLite DB
-│   └── evaluation/              # Labeled 48-query dataset & measured results JSON
-├── docs/                        # Architecture, data quality, evaluation, & Oracle deployment docs
-├── scripts/                     # CLI scripts: run_ingestion.py, run_indexing.py, run_evaluation.py
-└── storage/                     # Generated local Qdrant collection & BM25 index
+│   └── structured/              # Policy JSON artifacts & generated SQLite DB
+├── scripts/
+│   ├── run_indexing.py          # Seeds SQLite + builds Qdrant & BM25 indexes (used by Docker entrypoint)
+│   └── run_ingestion.py         # Optional PDF re-ingestion CLI
+└── storage/
+    └── qdrant/                  # Generated local Qdrant collection & BM25 index (storage/bm25_index.json)
 ```
 
 ---
@@ -225,9 +218,9 @@ Open `http://localhost:5173`.
 
 ## 9. Production Deployment (Oracle Cloud Always Free ARM64)
 
-The repository is configured for **Oracle Cloud Infrastructure (OCI) Always Free Ampere A1** (`VM.Standard.A1.Flex`, Ubuntu ARM64) using Docker Compose + Nginx + Certbot HTTPS with persistent host storage.
+The repository is configured for **Oracle Cloud Infrastructure (OCI) Always Free Ampere A1** (`VM.Standard.A1.Flex`, `2 OCPUs`, `12 GB RAM`, Canonical Ubuntu `24.04` / `22.04 Minimal aarch64`, `50 GB`–`100 GB` boot volume) using Docker Compose + Nginx + Certbot HTTPS with persistent host storage. Open VCN ingress TCP ports `22`, `80`, and `443` (do not expose port `8000` publicly).
 
-- **Persistent Storage (`PERSISTENT_STORAGE_DIR`):** Setting `PERSISTENT_STORAGE_DIR=/var/data` (mounted from `${FINBASE_DATA_DIR:-/opt/finbase/data}`) resolves `finbase_policies.db`, `storage/qdrant/`, and `storage/bm25_index.json` on persistent host storage across container rebuilds and VM reboots, while processed/structured JSONs load from `/app/data/`.
+- **Persistent Storage (`PERSISTENT_STORAGE_DIR`):** Setting `PERSISTENT_STORAGE_DIR=/var/data` (mounted from `${FINBASE_DATA_DIR:-/opt/finbase/data}`) resolves `finbase_policies.db`, `storage/qdrant/`, and `storage/bm25_index.json` on persistent host storage across container rebuilds and VM reboots, while processed/structured JSONs load from `/app/data/`. Named volume `hf_cache` persists `BAAI/bge-small-en-v1.5` weights.
 - **Safe Initialization & Production Guard:** `deploy/entrypoint.sh` runs `python scripts/run_indexing.py --if-missing` to seed/embed missing stores once on first boot and skips in milliseconds on subsequent restarts. In `ENVIRONMENT=production`, FastAPI verifies SQLite, Qdrant, and BM25 readiness at startup and fails fast (`ConfigurationError`) if stores are missing. Local Qdrant requires `--workers 1` due to exclusive file locking.
 
 ```bash
@@ -238,13 +231,13 @@ cp deploy/.env.production.example .env   # set GOOGLE_API_KEY and CORS_ORIGINS
 bash deploy/deploy.sh
 # Optional once domain DNS points to VM:
 bash deploy/enable_https.sh <your-domain> <your-email>
+# Backup persistent SQLite, Qdrant & BM25 data to /opt/finbase/backups/:
+bash deploy/backup.sh
 ```
-
-Full step-by-step instructions (OCI VCN ports, ARM64 configuration, backups via `deploy/backup.sh`, and TLS setup): [Oracle Cloud Deployment Guide](docs/oracle_cloud_deployment.md).
 
 ---
 
-## 10. API Endpoints & Evaluation Commands
+## 10. API Endpoints & Build Commands
 
 | Method & Path | Purpose |
 |---|---|
@@ -258,34 +251,16 @@ Full step-by-step instructions (OCI VCN ports, ARM64 configuration, backups via 
 | `GET /api/v1/knowledge/documents/{document_id}` | Detailed document metadata, clause breakdown, and conflicts |
 | `GET /api/v1/knowledge/clauses/{clause_id}` | Full clause provenance, normalized/quarantined values, and conflicts |
 
-Run retrieval evaluation:
+Run RAG evaluation and frontend build:
 ```powershell
-.\backend\.venv\Scripts\python.exe scripts\run_evaluation.py
+.\backend\.venv\Scripts\python.exe backend\evaluation\evaluate.py
+cd frontend
+npm run build
 ```
 
 ---
 
-## 11. Automated Testing & Technical Docs
-
-- **Backend tests (60 tests; `/api/v1/chat` tests mock `ChatGoogleGenerativeAI`):**
-  ```powershell
-  cd backend
-  .\.venv\Scripts\python.exe -m pytest -v
-  ```
-- **Frontend production build:**
-  ```powershell
-  cd frontend
-  npm run build
-  ```
-- **Technical Documentation:**
-  - [System Architecture](docs/architecture.md)
-  - [Data Quality Report](docs/data_quality_report.md)
-  - [Retrieval Evaluation Report](docs/retrieval_evaluation_report.md)
-  - [Oracle Cloud Deployment Guide](docs/oracle_cloud_deployment.md)
-
----
-
-## 12. Future Improvements
+## 11. Future Improvements
 
 - Benchmark an optional cross-encoder reranker via `BaseReranker` (`backend/app/rag/reranker.py`).
 - Expand table-column extraction heuristics for headerless cross-page table continuations.

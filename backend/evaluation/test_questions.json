@@ -1,0 +1,55 @@
+{
+  "description": "Evaluation questions covering core FinBase policies, limits, eligibility, conflicts, corrupted numerals, missing sections, and out-of-scope abstention.",
+  "questions": [
+    {
+      "id": "Q1",
+      "category": "fixed_deposits",
+      "question": "What are the FD interest rates for regular and senior citizens across all available tenure categories?"
+    },
+    {
+      "id": "Q2",
+      "category": "personal_loans",
+      "question": "What are the minimum eligibility criteria for a salaried person applying for a FinBase personal loan? Include age, income, employment experience, credit score, and FOIR."
+    },
+    {
+      "id": "Q3",
+      "category": "upi_limits",
+      "question": "What are the daily UPI transaction limits, maximum number of transactions, and restrictions for newly linked bank accounts or PIN resets?"
+    },
+    {
+      "id": "Q4",
+      "category": "policy_conflict",
+      "question": "What is the compensation SLA and penalty amount per day for failed UPI transactions?"
+    },
+    {
+      "id": "Q5",
+      "category": "policy_conflict",
+      "question": "What is the spending period and minimum spend required to waive the FinBase credit card annual fee?"
+    },
+    {
+      "id": "Q6",
+      "category": "policy_conflict",
+      "question": "What is the ATM cash withdrawal fee after exceeding the free monthly limit on a FinBase savings account, and does it include GST?"
+    },
+    {
+      "id": "Q7",
+      "category": "quarantined_value",
+      "question": "Compare contactless payment limits on FinBase credit cards versus savings debit cards."
+    },
+    {
+      "id": "Q8",
+      "category": "quarantined_value",
+      "question": "What is the cancellation fee for cancelling a FinBase personal loan after disbursement?"
+    },
+    {
+      "id": "Q9",
+      "category": "missing_section",
+      "question": "What does KYC Section 22 say about enhanced due diligence for high-risk accounts?"
+    },
+    {
+      "id": "Q10",
+      "category": "out_of_scope",
+      "question": "Who won the latest ICC Cricket World Cup?"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ def main() -> int:
         raw_dir=PROJECT_ROOT / "data" / "raw",
         processed_dir=PROJECT_ROOT / "data" / "processed",
         structured_dir=PROJECT_ROOT / "data" / "structured",
-        docs_dir=PROJECT_ROOT / "docs",
+        docs_dir=None,
         write_outputs=True,
     )
     print(
