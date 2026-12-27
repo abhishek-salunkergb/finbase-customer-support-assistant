@@ -1,7 +1,7 @@
 # FinBase Phase 3 — Retrieval Evaluation Report
 
 **Dataset:** `finbase_retrieval_eval_v1` (`v1.0.0`, 48 queries)
-**Generated (UTC):** `2026-12-26T06:52:08.836131+00:00`
+**Generated (UTC):** `2026-12-27T04:48:18.989086+00:00`
 **Embedding Model:** `BAAI/bge-small-en-v1.5`
 **Fusion Parameters:** `rrf_k=60`, `dense_top_k=20`, `bm25_top_k=20`, `eval_top_k=10`
 **Reranking Enabled:** `False`

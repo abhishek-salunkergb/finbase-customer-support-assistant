@@ -70,3 +70,9 @@ frontend/.env
 .idea/
 .DS_Store
 Thumbs.db
+
+# Oracle Cloud Docker runtime host directories & generated SSL vhost
+deploy/persistent_data/
+deploy/backups/
+deploy/certbot/
+deploy/nginx/ssl.conf

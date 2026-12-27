@@ -2,7 +2,7 @@
   "dataset_name": "finbase_retrieval_eval_v1",
   "dataset_version": "1.0.0",
   "total_queries": 48,
-  "generated_at": "2026-12-26T06:52:08.836131+00:00",
+  "generated_at": "2026-12-27T04:48:18.989086+00:00",
   "embedding_model": "BAAI/bge-small-en-v1.5",
   "rrf_k": 60,
   "dense_top_k": 20,
@@ -3655,9 +3655,7 @@
         "uncertainty_found": false,
         "uncertainty_pass": null,
         "missing_sections_expected": [],
-        "missing_sections_found": [
-          "FB-POL-FDW-2026-V3::21"
-        ],
+        "missing_sections_found": [],
         "missing_section_pass": null
       },
       {
@@ -3759,9 +3757,7 @@
         "uncertainty_found": true,
         "uncertainty_pass": null,
         "missing_sections_expected": [],
-        "missing_sections_found": [
-          "FB-POL-FDW-2026-V3::21"
-        ],
+        "missing_sections_found": [],
         "missing_section_pass": null
       },
       {
@@ -3774,9 +3770,7 @@
         "uncertainty_found": false,
         "uncertainty_pass": null,
         "missing_sections_expected": [],
-        "missing_sections_found": [
-          "FB-POL-FDW-2026-V3::21"
-        ],
+        "missing_sections_found": [],
         "missing_section_pass": null
       },
       {
@@ -3805,9 +3799,7 @@
         "uncertainty_found": true,
         "uncertainty_pass": null,
         "missing_sections_expected": [],
-        "missing_sections_found": [
-          "FB-POL-FDW-2026-V3::21"
-        ],
+        "missing_sections_found": [],
         "missing_section_pass": null
       },
       {

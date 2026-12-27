@@ -249,6 +249,19 @@ The project is deployment-ready for **Render Web Service** (FastAPI + SQLite + l
 - **Vercel Environment Variables:**
   - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` *(never expose Gemini or backend keys in Vite env vars)*
 
+### Oracle Cloud Always Free Docker Deployment (Ampere A1 ARM64 — ₹0/month)
+For zero-cost full-stack self-hosting on an **Oracle Cloud Ampere A1 Ubuntu ARM64 VM** using Docker Compose + Nginx + Certbot HTTPS + host persistent storage (`/opt/finbase/data`):
+```bash
+git clone https://github.com/abhishek-salunkergb/finbase-customer-support-assistant.git
+cd finbase-customer-support-assistant
+bash deploy/setup.sh
+cp deploy/.env.production.example .env   # set GOOGLE_API_KEY and CORS_ORIGINS
+bash deploy/deploy.sh
+# Optional once domain DNS points to VM:
+bash deploy/enable_https.sh <your-domain> <your-email>
+```
+Full step-by-step instructions (OCI VCN ports, ARM64 configuration, backups via `deploy/backup.sh`, and TLS setup): [Oracle Cloud Deployment Guide](file:///c:/finbase%20assignment/docs/oracle_cloud_deployment.md).
+
 ---
 
 ## 10. API Endpoints & Evaluation Commands
@@ -257,6 +270,7 @@ The project is deployment-ready for **Render Web Service** (FastAPI + SQLite + l
 |---|---|
 | `GET /health` | Lightweight service, config, and Gemini key status check |
 | `POST /api/v1/chat` | Grounded customer-support Q&A (`{"question": "...", "top_k": 5}`) |
+| `POST /api/v1/chat/stream` | SSE progressive streaming Q&A + final citations, warnings & 3 follow-ups |
 | `POST /api/v1/retrieval/search` | Raw policy-validated Dense + BM25 + RRF search |
 | `GET /api/v1/knowledge/health` | SQLite, Qdrant, BGE embedding, and BM25 readiness |
 | `POST /api/v1/knowledge/index` | Trigger idempotent indexing (`409` if already running) |
@@ -293,6 +307,7 @@ Optional live Gemini check (requires `GOOGLE_API_KEY` or `GEMINI_API_KEY` in `.e
   - [Data Quality Report](file:///c:/finbase%20assignment/docs/data_quality_report.md)
   - [Retrieval Evaluation Report](file:///c:/finbase%20assignment/docs/retrieval_evaluation_report.md)
   - [Deployment Plan](file:///c:/finbase%20assignment/docs/deployment_plan.md)
+  - [Oracle Cloud Deployment Guide](file:///c:/finbase%20assignment/docs/oracle_cloud_deployment.md)
 
 ---
 

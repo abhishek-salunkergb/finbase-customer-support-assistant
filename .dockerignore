@@ -1,0 +1,46 @@
+# Git & environments
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+backend/.venv/
+venv/
+.venv/
+
+# Python caches & tests
+**/__pycache__/
+**/*.py[cod]
+backend/.pytest_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend build & node dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Disposable runtime databases/indexes (stored on persistent host mount, not image layer)
+data/structured/*.db
+data/structured/*.db-shm
+data/structured/*.db-wal
+*.db
+*.sqlite
+*.sqlite3
+storage/bm25_index.json
+storage/qdrant/*
+!storage/qdrant/.gitkeep
+
+# Local deploy host folders & docs
+deploy/persistent_data/
+deploy/backups/
+deploy/certbot/
+deploy/nginx/ssl.conf
+docs/
+logs/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
