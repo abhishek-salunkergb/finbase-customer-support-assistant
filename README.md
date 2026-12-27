@@ -2,6 +2,10 @@
 
 A **policy-aware Hybrid RAG** financial customer-support application built with **FastAPI**, **SQLite**, **Qdrant**, **BM25 (`rank-bm25`)**, **OpenAI (`text-embedding-3-small` + `gpt-4o-mini`)**, **LangChain**, and **React + Vite**.
 
+- **Live Frontend (Vercel):** https://finbase-customer-support-assistant-inky.vercel.app
+- **Live Backend API (Render):** https://finbase-customer-support-assistant-yrex.onrender.com
+- **Interactive API Docs (Swagger):** https://finbase-customer-support-assistant-yrex.onrender.com/docs
+
 ---
 
 ## 1. Project Overview & Problem Statement
@@ -68,7 +72,7 @@ User Question (React UI ─► POST /api/v1/chat or POST /api/v1/chat/stream)
                                        └── Missing TOC section warnings
                                                   │
                                                   ▼
-                              LangChain ChatGoogleGenerativeAI (14 Rules)
+                              LangChain ChatOpenAI (gpt-4o-mini, 14 Rules)
                                                   │
                                                   ▼
                        Response / SSE Stream (answer, status, citations, warnings, follow-ups)
@@ -122,10 +126,10 @@ finbase-customer-support-assistant/
 │       ├── core/                # Settings, logging, custom exceptions
 │       ├── ingestion/           # PyMuPDF extractor, parser, normalizer, deduplicator, auditor
 │       ├── models/              # SQLAlchemy ORM & ingestion Pydantic models
-│       ├── rag/                 # BGE embeddings, BM25, Hybrid RRF, reranker hook, policy validator
+│       ├── rag/                 # OpenAI embeddings, BM25, Hybrid RRF, reranker hook, policy validator
 │       ├── repositories/        # SQLite & Qdrant repositories
 │       ├── schemas/             # Pydantic v2 API schemas
-│       └── services/            # Knowledge, Retrieval, and Gemini Answer services
+│       └── services/            # Knowledge, Retrieval, and OpenAI Answer services
 ├── frontend/
 │   ├── .env.example             # Frontend Vite API URL template
 │   ├── Dockerfile               # Multi-stage Vite build -> lightweight Nginx 1.27 Alpine image
@@ -140,7 +144,7 @@ finbase-customer-support-assistant/
 │       ├── components/          # Header, WelcomeScreen, ChatInput, ChatMessage, CitationsPanel, MarkdownContent, SafetyAlerts, StatusBadge
 │       └── styles/app.css       # Responsive FinTech UI styling
 ├── deploy/
-│   ├── .env.production.example  # Oracle Cloud production env template
+│   ├── .env.production.example  # Production environment template (Render / container runtime)
 │   ├── entrypoint.sh            # Runs idempotent --if-missing indexing before Uvicorn startup
 │   ├── setup.sh                 # Ubuntu ARM64 host setup (Docker, Certbot, swap, UFW/iptables)
 │   ├── deploy.sh                # Production build & health-verified startup script
@@ -148,8 +152,8 @@ finbase-customer-support-assistant/
 │   ├── backup.sh                # Consistent SQLite + persistent storage backup script
 │   └── nginx/                   # HTTP & HTTPS SSE-ready Nginx reverse proxy configs
 ├── docs/
-│   ├── architecture.md          # Mermaid pipeline diagram & stage walkthrough
-│   └── evaluation-results.md    # Retrieval metrics, live Gemini checks & post-audit findings
+│   ├── architecture.md          # Mermaid pipeline diagram, component & deployment architecture
+│   └── evaluation-results.md    # Historical BGE/Gemini retrieval benchmarks & post-audit findings
 ├── data/
 │   ├── raw/                     # 6 original FinBase policy PDFs (sample_1.pdf .. sample_6.pdf)
 │   ├── processed/               # Extracted documents, sections, and tables JSON
@@ -219,15 +223,24 @@ Open `http://localhost:5173`.
 
 ---
 
-## 9. Free-Tier Production Deployment (Render Free + Vercel Free)
+## 9. Production Deployment (Render Free + Vercel Free)
 
-The repository is configured for zero-cost hosting using **Render Free** (Docker Web Service, `512 MB` RAM, ephemeral filesystem) for the FastAPI backend and **Vercel Free** (Vite SPA) for the React frontend.
+The application is deployed using **Render Free** (Docker Web Service, `512 MB` RAM, ephemeral filesystem) for the FastAPI backend and **Vercel Free** (Vite SPA) for the React frontend:
 
-- **Ephemeral Runtime Storage (`PERSISTENT_STORAGE_DIR=/tmp/finbase_data`):** Because Render Free has no persistent disk, `backend/Dockerfile` sets `PERSISTENT_STORAGE_DIR=/tmp/finbase_data` and `deploy/entrypoint.sh` runs `python scripts/run_indexing.py --if-missing` before launching Uvicorn with `--workers 1` on `0.0.0.0:${PORT:-8000}`. On container cold starts or restarts, SQLite, local Qdrant, and BM25 reconstruct idempotently from the bundled JSON policy files (`data/processed/extracted_documents.json`, `data/structured/policy_records.json`, `data/structured/data_quality_issues.json`), and subsequent restarts reuse existing `/tmp/finbase_data` indexes without re-embedding. Note: on Render Free, cold starts regenerate `326` OpenAI embeddings once (~1–2 seconds across 4 batches), and any in-container storage resets when Render recycles the instance.
-- **Render Free Backend (`backend/Dockerfile`):** Runtime `Docker`, Root Directory `.`, Dockerfile Path `backend/Dockerfile`, env vars `OPENAI_API_KEY`, `ENVIRONMENT=production`, `CORS_ORIGINS=https://<your-vercel-domain>`, and `PERSISTENT_STORAGE_DIR=/tmp/finbase_data`.
-- **Vercel Free Frontend:** Framework `Vite`, Root Directory `frontend`, Build Command `npm run build`, Output Directory `dist`, env var `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com`.
+- **Frontend (Vercel Free):** https://finbase-customer-support-assistant-inky.vercel.app
+  - Root Directory: `frontend` | Framework: `Vite` | Build Command: `npm run build` | Output Directory: `dist`
+  - Environment Variable: `VITE_API_BASE_URL=https://finbase-customer-support-assistant-yrex.onrender.com`
+- **Backend (Render Free Docker):** https://finbase-customer-support-assistant-yrex.onrender.com ([API Docs](https://finbase-customer-support-assistant-yrex.onrender.com/docs), [`/health`](https://finbase-customer-support-assistant-yrex.onrender.com/health))
+  - Runtime: `Docker` | Root Directory: `.` | Dockerfile Path: `backend/Dockerfile` | Health Check Path: `/health`
+  - Entrypoint (`deploy/entrypoint.sh`): runs `python scripts/run_indexing.py --if-missing` before launching Uvicorn with `--workers 1` on `0.0.0.0:${PORT:-8000}`
+  - Environment Variables: `OPENAI_API_KEY`, `ENVIRONMENT=production`, `PERSISTENT_STORAGE_DIR=/tmp/finbase_data`, and `CORS_ORIGINS=https://finbase-customer-support-assistant-inky.vercel.app`
+- **Free-Tier Runtime Behavior & Limitations:**
+  - **Render cold starts:** Render Free services spin down after inactivity, so the first request after sleep incurs container wake-up latency.
+  - **Ephemeral filesystem (`/tmp/finbase_data`):** Because Render Free has no persistent disk, container restarts or replacements trigger `scripts/run_indexing.py --if-missing` once at boot to reconstruct SQLite, local Qdrant (`326` `text-embedding-3-small` vectors), and BM25 from the bundled JSON policy artifacts (`data/processed/extracted_documents.json`, `data/structured/policy_records.json`, `data/structured/data_quality_issues.json`), then subsequent warm restarts skip re-indexing.
+  - **Single-worker lock:** Local Qdrant uses `--workers 1` due to exclusive local file locking.
+  - **OpenAI API usage:** Hosting is on free tiers, while OpenAI API calls (`text-embedding-3-small` and `gpt-4o-mini`) may incur OpenAI usage charges.
 
-*(Docker Compose files in `deploy/` remain available for self-hosted VM deployments.)*
+*(Docker Compose and Nginx configuration in `deploy/` remain available for self-hosted VM deployments.)*
 
 ---
 
@@ -273,7 +286,7 @@ npm run build
 | Safe abstention for unsupported queries | Implemented & verified (`insufficient_evidence` with `0` citations on out-of-scope queries; conflict/quarantine/missing-section disclosures) | Checked via `EVAL-049`, `7/7` conflicts, `4/4` quarantined numerals, and `5/5` missing sections |
 | RAG evaluation results | Implemented & verified across `49` questions in `backend/evaluation/evaluate.py` & [Evaluation Results](docs/evaluation-results.md) | Measures IR metrics & deterministic fact/citation checks; no LLM-as-judge semantic score |
 | React interface | Implemented & Vite build verified (`frontend/src/` with SSE token streaming, citations, warnings, and follow-up buttons) | Interactive desktop/mobile UI tested locally; Vite build runs clean |
-| Deployment | Docker Compose, Nginx, Certbot & Oracle ARM64 scripts prepared; `docker compose config` valid | **Incomplete:** Docker container build on OCI VM and live public URL deployment not yet executed |
+| Deployment | Deployed on **Vercel Free** (`frontend`) + **Render Free** (`backend/Dockerfile`) | Render Free sleeps on inactivity and rebuilds `/tmp/finbase_data` indexes once on cold starts |
 | Reproducible source code | Implemented (`scripts/run_ingestion.py`, `scripts/run_indexing.py`, `backend/requirements.txt`, `frontend/package-lock.json`, [System Architecture](docs/architecture.md)) | Clean working repo ready for reproduction |
 
 ---
@@ -297,7 +310,8 @@ Retrieval quality, verifiable citation mapping, measured evaluation, and halluci
 ## 14. Final Submission Links
 
 - **GitHub repository:** https://github.com/abhishek-salunkergb/finbase-customer-support-assistant
-- **Public deployment URL:** [Add only after deployment is verified]
+- **Live Frontend (Vercel):** https://finbase-customer-support-assistant-inky.vercel.app
+- **Live Backend API (Render):** https://finbase-customer-support-assistant-yrex.onrender.com ([Swagger Docs](https://finbase-customer-support-assistant-yrex.onrender.com/docs))
 - **Five-minute explanation video:** [Add after the video is created]
 
 ---

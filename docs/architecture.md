@@ -13,8 +13,8 @@ flowchart TD
     Embed["4. Embeddings (OpenAI text-embedding-3-small, 1536 dims)"]
     Qdrant["5. Vector Database (Qdrant local persistent/runtime mode)"]
     BM25["Lexical Index (BM25Okapi with financial tokenizer)"]
-    React["9. React + Vite Interface (Chat UI, SSE tokens, Sources, Warnings)"]
-    FastAPI["8. FastAPI Backend (/health, /api/v1/chat, /api/v1/chat/stream)"]
+    React["9. React + Vite on Vercel (Chat UI, SSE tokens, Sources, Warnings)"]
+    FastAPI["8. FastAPI on Render Docker (/health, /api/v1/chat, /api/v1/chat/stream)"]
     Retrieval["6. Hybrid Retrieval & Policy Validation (Dense + BM25 + RRF + Validator)"]
     LLM["7. Grounded LLM (OpenAI gpt-4o-mini via LangChain ChatOpenAI)"]
 
@@ -63,10 +63,18 @@ flowchart TD
    - Sends only retrieved clauses, active conflict pairs, and safety warnings to OpenAI (`gpt-4o-mini` via `ChatOpenAI`).
    - Enforces response status deterministically in Python (`answered`, `partially_answered`, `policy_conflict`, `uncertain_information`, or `insufficient_evidence`), filters citations strictly to used clauses + quarantined/cited-conflict provenance, and generates up to 3 follow-up questions.
 
-8. **FastAPI Backend (`backend/app/main.py`, `backend/app/api/routes/`)**
-   - Exposes `GET /health`, `POST /api/v1/chat`, `POST /api/v1/chat/stream` (Server-Sent Events), `POST /api/v1/retrieval/search`, and `/api/v1/knowledge/*` endpoints with structured JSON logging and CORS configuration.
+8. **FastAPI Backend on Render Docker (`backend/app/main.py`, `backend/app/api/routes/`, `backend/Dockerfile`)**
+   - Packaged via `backend/Dockerfile` (`python:3.12-slim`, zero local PyTorch/ML weights) and launched by `deploy/entrypoint.sh` (`scripts/run_indexing.py --if-missing` + single-worker `uvicorn` bound to `0.0.0.0:${PORT:-8000}`).
+   - Uses `PERSISTENT_STORAGE_DIR=/tmp/finbase_data` for SQLite, local Qdrant, and BM25 on Render Free's ephemeral filesystem, reconstructing indexes once on cold starts from bundled JSON policy artifacts.
+   - Exposes `GET /health`, `POST /api/v1/chat`, `POST /api/v1/chat/stream` (Server-Sent Events), `POST /api/v1/retrieval/search`, and `/api/v1/knowledge/*` with structured JSON logging and `CORS_ORIGINS` enforcement.
    - In `ENVIRONMENT=production`, startup checks fail fast if SQLite, Qdrant, or BM25 indexes are missing.
 
-9. **React Frontend (`frontend/src/`)**
-   - Single-page React + Vite app consuming `POST /api/v1/chat/stream` via `frontend/src/api/chatApi.js`.
+9. **React + Vite Frontend on Vercel (`frontend/src/`)**
+   - Built statically (`npm run build` → `dist/`) and deployed on Vercel Free, consuming the Render backend API via `VITE_API_BASE_URL` in `frontend/src/api/chatApi.js`.
    - Renders streamed Markdown answers, status badges, policy conflict/warning banners, grouped expandable source citations, and clickable follow-up suggestions.
+
+## Deployed Architecture & Free-Tier Considerations
+
+- **Frontend (`Vercel Free`):** `https://finbase-customer-support-assistant-inky.vercel.app` (Root Directory: `frontend`, Build Command: `npm run build`, Output Directory: `dist`, env var `VITE_API_BASE_URL`).
+- **Backend (`Render Free`):** `https://finbase-customer-support-assistant-yrex.onrender.com` (Runtime: `Docker`, Root Directory: `.`, Dockerfile Path: `backend/Dockerfile`, Health Check: `/health`, single worker, env vars `OPENAI_API_KEY`, `ENVIRONMENT=production`, `PERSISTENT_STORAGE_DIR=/tmp/finbase_data`, `CORS_ORIGINS`).
+- **Operational Trade-offs:** Render Free spins down after inactivity (cold-start latency) and does not provide persistent disk storage across container recycles, so `deploy/entrypoint.sh` rebuilds SQLite, Qdrant (`1536`-d OpenAI embeddings), and BM25 once per cold start from tracked policy JSONs (`data/processed/`, `data/structured/`).
