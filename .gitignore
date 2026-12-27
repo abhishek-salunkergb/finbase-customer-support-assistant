@@ -22,6 +22,7 @@ wheels/
 
 # Virtual environments
 .venv/
+backend/.venv/
 venv/
 ENV/
 env/
@@ -31,6 +32,7 @@ env/
 .env.*
 !.env.example
 !frontend/.env.example
+!deploy/.env.production.example
 *.pem
 *.key
 *.secret
@@ -56,9 +58,12 @@ data/structured/*.db
 *.sqlite
 *.sqlite3
 
-# Logs
+# Logs and temporary files
 logs/
 *.log
+*.tmp
+*.bak
+*.orig
 
 # Frontend
 node_modules/

@@ -78,17 +78,17 @@ User Question (React UI ─► POST /api/v1/chat)
 
 ## 5. Deep-Dive Pipeline Components
 
-- **PDF Ingestion & Chunking Strategy:** Instead of arbitrary token/character splitting (which breaks policy tables and conditions), [parser.py](file:///c:/finbase%20assignment/backend/app/ingestion/parser.py) extracts hierarchical sections/subsections (`152` sections across `152` pages), individual table rows (`rate_row`, `fee_row`, `sla_row`, `limit_row`, `table_row`), and atomic FAQ items (`1,829` clauses total), linked to canonical representatives (`326` unique/canonical clauses).
+- **PDF Ingestion & Chunking Strategy:** Instead of arbitrary token/character splitting (which breaks policy tables and conditions), [parser.py](backend/app/ingestion/parser.py) extracts hierarchical sections/subsections (`152` sections across `152` pages), individual table rows (`rate_row`, `fee_row`, `sla_row`, `limit_row`, `table_row`), and atomic FAQ items (`1,829` clauses total), linked to canonical representatives (`326` unique/canonical clauses).
 - **Embedding Model (`BAAI/bge-small-en-v1.5`):** Runs locally on CPU/GPU via `HuggingFaceEmbeddings` with L2 normalization, runtime dimension validation (`384`), and BGE query prefix (`"Represent this sentence for searching relevant passages: "`).
 - **SQLite vs. Qdrant:** Qdrant stores lightweight filter metadata and dense vectors for the `326` canonical clauses. SQLite stores every raw and normalized clause, `1,256` extracted financial values, `6` unresolved conflicts, and `189` audit issues.
 - **Dense + BM25 + RRF:** `BM25PolicyRetriever` preserves tokens like `T+2`, `UPI`, `APR`, `FOIR`, `GST`, `15G`, `15H`, `2FA`, `SAV-OPS-401`, percentages, and rupee amounts. Fusion computes `sum(1 / (60 + rank))` with deterministic tie-breaking. Optional reranking remains disabled (`NoOpReranker`, `RERANKING_ENABLED=false`).
-- **Gemini Generation, Citations & Safety:** [answer_service.py](file:///c:/finbase%20assignment/backend/app/services/answer_service.py) checks empty retrieval first (returning `insufficient_evidence` deterministically), builds `SourceCitation` records strictly from retrieved metadata, and formats conflicts/quarantined warnings into the prompt context. Response `status` (`answered`, `partially_answered`, `insufficient_evidence`, `policy_conflict`, `uncertain_information`) is enforced in Python—not delegated to LLM output.
+- **Gemini Generation, Citations & Safety:** [answer_service.py](backend/app/services/answer_service.py) checks empty retrieval first (returning `insufficient_evidence` deterministically), builds `SourceCitation` records strictly from retrieved metadata, and formats conflicts/quarantined warnings into the prompt context. Response `status` (`answered`, `partially_answered`, `insufficient_evidence`, `policy_conflict`, `uncertain_information`) is enforced in Python—not delegated to LLM output.
 
 ---
 
 ## 6. Evaluation Methodology & Measured Results
 
-Evaluated deterministically via `scripts/run_evaluation.py` against [retrieval_eval_dataset.json](file:///c:/finbase%20assignment/data/evaluation/retrieval_eval_dataset.json) (**48 grounded queries** across 9 categories with graded `nDCG@5` labels `0/1/2`):
+Evaluated deterministically via `scripts/run_evaluation.py` against [retrieval_eval_dataset.json](data/evaluation/retrieval_eval_dataset.json) (**48 grounded queries** across 9 categories with graded `nDCG@5` labels `0/1/2`):
 
 | Method | Recall@5 | Recall@10 | Precision@5 | MRR | nDCG@5 |
 |---|---:|---:|---:|---:|---:|
@@ -104,7 +104,7 @@ Evaluated deterministically via `scripts/run_evaluation.py` against [retrieval_e
 - All uncertainty-labeled queries: **6 / 6 (1.0000)**
 - Missing TOC section warnings emitted: **5 / 5 (1.0000)**
 
-Full breakdown: [retrieval_evaluation_report.md](file:///c:/finbase%20assignment/docs/retrieval_evaluation_report.md).
+Full breakdown: [retrieval_evaluation_report.md](docs/retrieval_evaluation_report.md).
 
 ---
 
@@ -156,7 +156,7 @@ finbase assignment/
 
 ## 8. Setup, Commands & Startup (Windows PowerShell)
 
-Follow this exact order from the repository root (`c:\finbase assignment`):
+Follow this exact order from the repository root:
 
 ### Step 1 — Install Backend Dependencies
 ```powershell
@@ -260,7 +260,7 @@ bash deploy/deploy.sh
 # Optional once domain DNS points to VM:
 bash deploy/enable_https.sh <your-domain> <your-email>
 ```
-Full step-by-step instructions (OCI VCN ports, ARM64 configuration, backups via `deploy/backup.sh`, and TLS setup): [Oracle Cloud Deployment Guide](file:///c:/finbase%20assignment/docs/oracle_cloud_deployment.md).
+Full step-by-step instructions (OCI VCN ports, ARM64 configuration, backups via `deploy/backup.sh`, and TLS setup): [Oracle Cloud Deployment Guide](docs/oracle_cloud_deployment.md).
 
 ---
 
@@ -303,11 +303,11 @@ Optional live Gemini check (requires `GOOGLE_API_KEY` or `GEMINI_API_KEY` in `.e
   npm run build
   ```
 - **Additional Documentation:**
-  - [System Architecture](file:///c:/finbase%20assignment/docs/architecture.md)
-  - [Data Quality Report](file:///c:/finbase%20assignment/docs/data_quality_report.md)
-  - [Retrieval Evaluation Report](file:///c:/finbase%20assignment/docs/retrieval_evaluation_report.md)
-  - [Deployment Plan](file:///c:/finbase%20assignment/docs/deployment_plan.md)
-  - [Oracle Cloud Deployment Guide](file:///c:/finbase%20assignment/docs/oracle_cloud_deployment.md)
+  - [System Architecture](docs/architecture.md)
+  - [Data Quality Report](docs/data_quality_report.md)
+  - [Retrieval Evaluation Report](docs/retrieval_evaluation_report.md)
+  - [Deployment Plan](docs/deployment_plan.md)
+  - [Oracle Cloud Deployment Guide](docs/oracle_cloud_deployment.md)
 
 ---
 
@@ -315,4 +315,4 @@ Optional live Gemini check (requires `GOOGLE_API_KEY` or `GEMINI_API_KEY` in `.e
 
 - **Live Gemini API Verification:** Automated CI tests mock `ChatGoogleGenerativeAI`; running `scripts/manual_gemini_check.py` with a live API key is still needed once credentials are provisioned.
 - **Browser UI Inspection:** Automated headless browser verification (`chrome-devtools-mcp`) could not run under Node `v20.17.0` (`>= 20.19.0` required); full interactive browser testing on Node `20.19+` is recommended.
-- **Future Improvements:** Benchmark an optional cross-encoder reranker via `BaseReranker`, expand table-column extraction heuristics for headerless continuation fragments, and configure managed Qdrant Server/Cloud persistence when moving to stateless multi-worker cloud hosting (see [deployment_plan.md](file:///c:/finbase%20assignment/docs/deployment_plan.md)).
+- **Future Improvements:** Benchmark an optional cross-encoder reranker via `BaseReranker`, expand table-column extraction heuristics for headerless continuation fragments, and configure managed Qdrant Server/Cloud persistence when moving to stateless multi-worker cloud hosting (see [deployment_plan.md](docs/deployment_plan.md)).
