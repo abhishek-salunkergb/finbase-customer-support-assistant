@@ -1,4 +1,4 @@
-"""SQLite structured policy repository with transactional, idempotent Phase 2.1 seeding."""
+"""SQLite structured policy repository with transactional, idempotent JSON seeding."""
 
 from collections import Counter
 import json
@@ -28,7 +28,7 @@ from ..schemas.knowledge import (
 
 logger = get_logger(__name__)
 
-# Bridges Phase 2.1 issue_id prefixes on PolicyClause.conflict_ids to structured PolicyConflict.conflict_id
+# Bridges issue_id prefixes on PolicyClause.conflict_ids to structured PolicyConflict.conflict_id
 ISSUE_TO_CONFLICT_ID_MAP: dict[str, str] = {
     "ISS-CONFLICT-PAY-SLA": "CONF-PAY-SLA-001",
     "ISS-CONFLICT-CC-WAIVER-PERIOD": "CONF-CC-WAIVER-001",
@@ -96,7 +96,7 @@ class PolicyDatabaseRepository:
         processed_dir: Path,
         structured_dir: Path,
     ) -> dict[str, int]:
-        """Idempotently seed SQLite from Phase 2.1 JSON artifacts inside a single transaction."""
+        """Idempotently seed SQLite from structured JSON artifacts inside a single transaction."""
         docs_path = processed_dir / "extracted_documents.json"
         policy_path = structured_dir / "policy_records.json"
         issues_path = structured_dir / "data_quality_issues.json"
@@ -104,7 +104,7 @@ class PolicyDatabaseRepository:
         for required in (docs_path, policy_path, issues_path):
             if not required.exists():
                 raise ConfigurationError(
-                    f"Required Phase 2.1 artifact not found: {required}"
+                    f"Required ingestion artifact not found: {required}"
                 )
 
         try:
@@ -112,7 +112,7 @@ class PolicyDatabaseRepository:
             policy_payload = json.loads(policy_path.read_text(encoding="utf-8"))
             issues_payload = json.loads(issues_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            raise ConfigurationError(f"Corrupted Phase 2.1 JSON artifact: {exc}") from exc
+            raise ConfigurationError(f"Corrupted ingestion JSON artifact: {exc}") from exc
 
         self.initialize_schema()
 
@@ -310,7 +310,7 @@ class PolicyDatabaseRepository:
 
     @staticmethod
     def _seed_quality_issues(session: Session, issues: list[dict[str, Any]]) -> None:
-        """Merge Phase 2.1 data-quality and missing-section records into SQLite."""
+        """Merge data-quality and missing-section records into SQLite."""
         for iss in issues:
             session.merge(
                 DataQualityIssueORM(

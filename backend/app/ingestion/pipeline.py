@@ -1,4 +1,4 @@
-"""End-to-end deterministic Phase 2 PDF ingestion and data-quality pipeline."""
+"""End-to-end deterministic PDF ingestion and data-quality pipeline."""
 
 from dataclasses import dataclass
 import json
@@ -58,7 +58,7 @@ def run_ingestion_pipeline(
     """Execute deterministic extraction, parsing, deduplication, audit, and artifact persistence."""
     pdf_files = discover_pdf_files(raw_dir)
     logger.info(
-        "Starting Phase 2 ingestion pipeline",
+        "Starting PDF ingestion pipeline",
         extra={"raw_dir": str(raw_dir), "pdf_count": len(pdf_files), "pipeline_version": PIPELINE_VERSION},
     )
 
@@ -175,7 +175,7 @@ def run_ingestion_pipeline(
             )
 
     logger.info(
-        "Completed Phase 2 ingestion pipeline",
+        "Completed PDF ingestion pipeline",
         extra={
             "documents": len(documents),
             "pages": len(all_pages),

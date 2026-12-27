@@ -1,4 +1,4 @@
-"""Markdown audit report generators for Phase 2 ingestion and data quality."""
+"""Markdown audit report generators for document ingestion and data quality."""
 
 from collections import Counter, defaultdict
 
@@ -30,7 +30,7 @@ def generate_ingestion_report_md(
     tbl_status_counts = Counter(t.validation_status for t in tables)
 
     lines: list[str] = [
-        "# FinBase Phase 2 — Document Ingestion Report",
+        "# FinBase — Document Ingestion Report",
         "",
         f"- **Pipeline Version:** `{PIPELINE_VERSION}`",
         f"- **Total Source PDFs Processed:** {len(documents)}",
@@ -142,11 +142,10 @@ def generate_ingestion_report_md(
         [
             "---",
             "",
-            "## 5. Known Limitations (Phase 2 Scope)",
+            "## 5. Known Scope & Limitations",
             "",
             "- Cross-page table splits are preserved as linked continuation fragments (`validation_status=\"uncertain\"`) rather than silently merged.",
             "- Corrupted numerals (`I5,00,0`, `I1,00,0`) are flagged and retained as uncertain (`amount=None`); no external authoritative correction sheet has been applied yet.",
-            "- Embeddings, Qdrant indexing, BM25 indexing, Gemini generation, and frontend UI remain deferred to Phases 3-6.",
         ]
     )
 
@@ -162,7 +161,7 @@ def generate_data_quality_report_md(
     dedup_records: list[DeduplicationRecord],
     issues: list[DataQualityIssue],
 ) -> str:
-    """Generate docs/data_quality_report.md combining policy rules with actual Phase 2 audit evidence."""
+    """Generate docs/data_quality_report.md combining policy rules with source audit evidence."""
     missing_issues = [i for i in issues if i.issue_type == "missing_toc_section"]
     conflict_issues = [i for i in issues if i.issue_type in {"policy_conflict", "cross_reference_mismatch"}]
     corrupt_issues = [i for i in issues if i.issue_type == "corrupted_numeric_value"]
@@ -173,7 +172,7 @@ def generate_data_quality_report_md(
     near_dups = [r for r in dedup_records if r.match_type == "near_duplicate"]
 
     lines: list[str] = [
-        "# FinBase Knowledge Base — Data Quality Report (Phase 2 Audit)",
+        "# FinBase Knowledge Base — Data Quality Report",
         "",
         f"- **Pipeline Version:** `{PIPELINE_VERSION}`",
         f"- **Documents Audited:** {len(documents)} / 6 expected",

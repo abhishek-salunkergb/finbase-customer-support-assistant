@@ -1,4 +1,4 @@
-# FinBase Phase 3 — Retrieval Evaluation Report
+# FinBase Retrieval Evaluation Report
 
 **Dataset:** `finbase_retrieval_eval_v1` (`v1.0.0`, 48 queries)
 **Generated (UTC):** `2026-12-27T04:48:18.989086+00:00`
@@ -8,7 +8,7 @@
 
 ## 1. Dataset Methodology
 
-All queries in `data/evaluation/retrieval_eval_dataset.json` are mapped directly to verified canonical `clause_id` records in `data/structured/finbase_policies.db` and verified missing TOC sections from Phase 2.1. Graded relevance labels are used for `nDCG@5` (`2` = primary policy rule/table/SLA row directly answering the query; `1` = directly supporting FAQ or corroborating clause).
+All queries in `data/evaluation/retrieval_eval_dataset.json` are mapped directly to verified canonical `clause_id` records in `data/structured/finbase_policies.db` and verified missing TOC sections from the source audit. Graded relevance labels are used for `nDCG@5` (`2` = primary policy rule/table/SLA row directly answering the query; `1` = directly supporting FAQ or corroborating clause).
 
 | Category | Query Count | Focus |
 |---|---:|---|
@@ -19,7 +19,7 @@ All queries in `data/evaluation/retrieval_eval_dataset.json` are mapped directly
 | `natural_language` | 8 | Standard customer support questions phrased naturally |
 | `numerical_financial` | 6 | Slabs, fees, APRs, caps, GST, and tiered thresholds |
 | `paraphrased` | 6 | Colloquial wording testing semantic matching beyond exact tokens |
-| `policy_conflict` | 6 | All 6 Phase 2.1 unresolved policy contradictions |
+| `policy_conflict` | 6 | All 6 unresolved policy contradictions |
 | `quarantined_value` | 3 | Corrupted source numerals (`I5,00,0`, `I1,00,0`) flagged as uncertain |
 
 ## 2. Evaluation Metric Definitions

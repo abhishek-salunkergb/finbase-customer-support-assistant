@@ -1,4 +1,4 @@
-"""CLI entrypoint to run the Phase 2 PDF ingestion and data-quality pipeline."""
+"""CLI entrypoint to run the PDF ingestion and data-quality pipeline."""
 
 from pathlib import Path
 import sys

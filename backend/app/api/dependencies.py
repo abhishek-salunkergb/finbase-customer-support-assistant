@@ -45,7 +45,7 @@ def build_service_container(
     embedding_service: BaseEmbeddingService | None = None,
     chat_model: BaseChatModel | None = None,
 ) -> ServiceContainer:
-    """Construct wired Phase 3 repositories, retrievers, and services from Settings."""
+    """Construct wired repositories, retrievers, and services from Settings."""
     policy_db = PolicyDatabaseRepository(
         settings.resolve_storage_path(settings.SQLITE_DB_PATH)
     )

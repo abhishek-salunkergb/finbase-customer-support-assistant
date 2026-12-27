@@ -1,4 +1,4 @@
-"""Integration tests verifying Phase 2.1 ingestion, regressions, and determinism across all six PDFs."""
+"""Integration tests verifying PDF ingestion, audit regressions, and determinism across all six PDFs."""
 
 import json
 from pathlib import Path

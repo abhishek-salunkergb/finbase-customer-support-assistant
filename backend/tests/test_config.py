@@ -81,7 +81,7 @@ def test_production_requires_gemini_api_key() -> None:
 
 
 def test_cors_origins_parses_comma_separated_and_json_strings() -> None:
-    """CORS_ORIGINS accepts both comma-separated Render strings and JSON arrays."""
+    """CORS_ORIGINS accepts both comma-separated strings and JSON arrays."""
     csv_settings = Settings(
         _env_file=None,
         CORS_ORIGINS="https://finbase-support.vercel.app/, http://localhost:5173 ",

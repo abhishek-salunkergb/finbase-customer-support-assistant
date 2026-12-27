@@ -1,4 +1,4 @@
-# FinBase Knowledge Base — Data Quality Report (Phase 2 Audit)
+# FinBase Knowledge Base — Data Quality Report
 
 - **Pipeline Version:** `0.2.0`
 - **Documents Audited:** 6 / 6 expected

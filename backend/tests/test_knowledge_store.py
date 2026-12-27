@@ -31,7 +31,7 @@ def _seed_temp_db(tmp_path: Path) -> PolicyDatabaseRepository:
 
 
 def test_sqlite_seeding_and_idempotency(tmp_path: Path) -> None:
-    """Seeding SQLite from Phase 2.1 artifacts populates exact counts and is idempotent."""
+    """Seeding SQLite from structured ingestion artifacts populates exact counts and is idempotent."""
     root = _project_root()
     repo = PolicyDatabaseRepository(tmp_path / "test_policies.db")
 

@@ -358,7 +358,7 @@ def render_evaluation_report_markdown(
         cat_counts[q.category] = cat_counts.get(q.category, 0) + 1
 
     lines: list[str] = [
-        "# FinBase Phase 3 — Retrieval Evaluation Report",
+        "# FinBase Retrieval Evaluation Report",
         "",
         f"**Dataset:** `{artifact.dataset_name}` (`v{artifact.dataset_version}`, {artifact.total_queries} queries)",
         f"**Generated (UTC):** `{artifact.generated_at}`",
@@ -368,7 +368,7 @@ def render_evaluation_report_markdown(
         "",
         "## 1. Dataset Methodology",
         "",
-        "All queries in `data/evaluation/retrieval_eval_dataset.json` are mapped directly to verified canonical `clause_id` records in `data/structured/finbase_policies.db` and verified missing TOC sections from Phase 2.1. Graded relevance labels are used for `nDCG@5` (`2` = primary policy rule/table/SLA row directly answering the query; `1` = directly supporting FAQ or corroborating clause).",
+        "All queries in `data/evaluation/retrieval_eval_dataset.json` are mapped directly to verified canonical `clause_id` records in `data/structured/finbase_policies.db` and verified missing TOC sections from the source audit. Graded relevance labels are used for `nDCG@5` (`2` = primary policy rule/table/SLA row directly answering the query; `1` = directly supporting FAQ or corroborating clause).",
         "",
         "| Category | Query Count | Focus |",
         "|---|---:|---|",
@@ -379,7 +379,7 @@ def render_evaluation_report_markdown(
         "paraphrased": "Colloquial wording testing semantic matching beyond exact tokens",
         "numerical_financial": "Slabs, fees, APRs, caps, GST, and tiered thresholds",
         "conditional_policy": "Time windows, tier conditions, metro vs non-metro rules, and prerequisites",
-        "policy_conflict": "All 6 Phase 2.1 unresolved policy contradictions",
+        "policy_conflict": "All 6 unresolved policy contradictions",
         "quarantined_value": "Corrupted source numerals (`I5,00,0`, `I1,00,0`) flagged as uncertain",
         "missing_section": "Queries targeting TOC-listed sections absent from source PDFs",
         "cross_document": "Queries spanning 2-3 FinBase policy documents simultaneously",

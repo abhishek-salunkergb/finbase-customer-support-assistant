@@ -1,14 +1,14 @@
-# Phase 1 Core Backend & Testing Dependencies
+# Core Backend & Testing Dependencies
 fastapi>=0.115.0,<1.0.0
 uvicorn[standard]>=0.32.0,<1.0.0
 pydantic>=2.9.0,<3.0.0
 pydantic-settings>=2.6.0,<3.0.0
 python-dotenv>=1.0.1,<2.0.0
 
-# Phase 2 PDF Ingestion & Processing
+# PDF Ingestion & Processing
 pymupdf>=2.3,<3.0
 
-# Phase 3 Structured Policy Store, Embeddings, Vector Store, BM25 & LangChain
+# Structured Policy Store, Embeddings, Vector Store, BM25 & LangChain
 sqlalchemy>=2.0.35,<3.0.0
 qdrant-client>=1.12.0,<2.0.0
 rank-bm25>=0.2.2,<1.0.0
@@ -17,7 +17,7 @@ langchain-core>=0.3.0,<2.0.0
 langchain-huggingface>=0.1.2,<2.0.0
 langchain-qdrant>=0.2.0,<2.0.0
 
-# Phase 4 Gemini LLM Integration
+# Gemini LLM Integration
 langchain-google-genai>=4.0.0,<5.0.0
 
 # Testing

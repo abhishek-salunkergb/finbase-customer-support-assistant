@@ -1,4 +1,4 @@
-"""Constants and domain identity mappings for FinBase Phase 2 ingestion."""
+"""Constants and domain identity mappings for FinBase document ingestion."""
 
 from dataclasses import dataclass
 

@@ -1,4 +1,4 @@
-"""CLI script to run the deterministic Phase 3 retrieval evaluation."""
+"""CLI script to run the deterministic hybrid retrieval evaluation."""
 
 import json
 from pathlib import Path

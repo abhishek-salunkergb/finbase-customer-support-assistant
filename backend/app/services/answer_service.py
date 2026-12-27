@@ -1,4 +1,4 @@
-"""Grounded RAG answer generation using LangChain Google Gemini and Phase 3 retrieval."""
+"""Grounded RAG answer generation using LangChain Google Gemini and hybrid retrieval."""
 
 from collections.abc import Iterator
 import json
@@ -488,7 +488,7 @@ def determine_response_status(
 
 
 class AnswerService:
-    """Coordinates Phase 3 policy retrieval with grounded LangChain Gemini answer generation."""
+    """Coordinates policy retrieval with grounded LangChain Gemini answer generation."""
 
     def __init__(
         self,

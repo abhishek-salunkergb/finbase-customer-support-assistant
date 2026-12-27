@@ -1,4 +1,4 @@
-"""Pydantic v2 schemas for Phase 4 Gemini RAG chat requests and responses."""
+"""Pydantic v2 schemas for Gemini RAG chat requests and responses."""
 
 from typing import Literal
 

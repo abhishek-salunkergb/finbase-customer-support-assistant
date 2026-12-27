@@ -20,7 +20,7 @@ FinBase Assistant solves this by separating authoritative structured storage (SQ
 - **Hybrid Retrieval + Reciprocal Rank Fusion (RRF):** Combines dense `BAAI/bge-small-en-v1.5` vector similarity in Qdrant with financial-token-preserving BM25 via RRF (`k=60`).
 - **Deterministic Policy Validation:** Expands contradictory sibling clauses even when only one side hits top-k (`conflict_expansion`), attaches topic-relevant quarantined clauses missed by top-k (`quarantined_lookup`), and warns on missing TOC sections.
 - **Grounded Gemini Answers & Verifiable Citations:** Calls `ChatGoogleGenerativeAI` through LangChain with a 14-rule system prompt and constructs citations strictly from retrieved metadata.
-- **Modern React Chat UI:** Clean, responsive customer-support interface displaying answer status badges, policy warnings, unresolved conflict cards, and expandable verified source citations.
+- **Modern React Chat UI:** Clean, responsive customer-support interface with real-time SSE streaming, answer status badges, policy warnings, unresolved conflict cards, grouped expandable source citations, and contextual follow-up suggestions.
 
 ---
 
@@ -45,18 +45,18 @@ FinBase Assistant solves this by separating authoritative structured storage (SQ
 ```text
 data/raw/*.pdf (6 FinBase Policies)
    │
-   ▼  [Phase 2/2.1: scripts/run_ingestion.py]
+   ▼  [PDF Ingestion: scripts/run_ingestion.py]
 PyMuPDF Extractor ─► Structure Parser ─► Normalizer & Deduplicator ─► Policy Auditor
    │
    ├──► data/processed/ (extracted_documents.json, sections, tables)
    └──► data/structured/ (policy_records.json, data_quality_issues.json)
           │
-          ▼  [Phase 3: scripts/run_indexing.py — Idempotent]
+          ▼  [Knowledge Indexing: scripts/run_indexing.py — Idempotent]
           ├──► SQLite (finbase_policies.db: 6 docs, 1,829 clauses, 1,256 values, 6 conflicts)
           ├──► Qdrant (storage/qdrant/: 326 canonical BGE 384-dim cosine vectors)
           └──► BM25 (storage/bm25_index.json: 326 canonical financial-tokenized docs)
 
-User Question (React UI ─► POST /api/v1/chat)
+User Question (React UI ─► POST /api/v1/chat or POST /api/v1/chat/stream)
    │
    ├──► Dense Qdrant Search (top 20) ──┐
    └──► BM25 Keyword Search (top 20) ──┴──► Reciprocal Rank Fusion (k=60)
@@ -71,7 +71,7 @@ User Question (React UI ─► POST /api/v1/chat)
                               LangChain ChatGoogleGenerativeAI (14 Rules)
                                                   │
                                                   ▼
-                       ChatResponse (answer, status, citations, warnings, conflicts)
+                       Response / SSE Stream (answer, status, citations, warnings, follow-ups)
 ```
 
 ---
@@ -111,11 +111,15 @@ Full breakdown: [retrieval_evaluation_report.md](docs/retrieval_evaluation_repor
 ## 7. Folder Structure
 
 ```text
-finbase assignment/
-├── .env.example                 # Backend environment template (no secrets)
-├── .gitignore                   # Excludes secrets, caches, node_modules, and runtime binary indexes
+finbase-customer-support-assistant/
+├── .dockerignore                # Excludes dev files, tests, and local caches from Docker builds
+├── .env.example                 # Backend local environment template (no secrets)
+├── .gitattributes               # Enforces LF line endings for shell/Nginx deployment files
+├── .gitignore                   # Excludes secrets, virtualenvs, node_modules, and runtime indexes
+├── docker-compose.yml           # Orchestrates FastAPI backend + Nginx frontend with persistent storage
 ├── README.md
 ├── backend/
+│   ├── Dockerfile               # ARM64/x86_64 Python 3.12 production container image
 │   ├── pytest.ini
 │   ├── requirements.txt
 │   ├── app/
@@ -129,9 +133,10 @@ finbase assignment/
 │   │   ├── repositories/        # SQLite & Qdrant repositories
 │   │   ├── schemas/             # Pydantic v2 API schemas
 │   │   └── services/            # Knowledge, Retrieval, and Gemini Answer services
-│   └── tests/                   # Automated pytest suite (Phases 1–5)
+│   └── tests/                   # Automated pytest suite (60 tests)
 ├── frontend/
 │   ├── .env.example             # Frontend Vite API URL template
+│   ├── Dockerfile               # Multi-stage Vite build -> lightweight Nginx 1.27 Alpine image
 │   ├── index.html
 │   ├── package.json
 │   ├── package-lock.json
@@ -139,16 +144,24 @@ finbase assignment/
 │   └── src/
 │       ├── App.jsx
 │       ├── main.jsx
-│       ├── api/chatApi.js       # Backend HTTP client
-│       ├── components/          # Header, WelcomeScreen, ChatInput, ChatMessage, CitationsPanel, SafetyAlerts, StatusBadge
+│       ├── api/chatApi.js       # Backend HTTP & SSE streaming client
+│       ├── components/          # Header, WelcomeScreen, ChatInput, ChatMessage, CitationsPanel, MarkdownContent, SafetyAlerts, StatusBadge
 │       └── styles/app.css       # Responsive FinTech UI styling
+├── deploy/
+│   ├── .env.production.example  # Oracle Cloud production env template
+│   ├── entrypoint.sh            # Runs idempotent --if-missing indexing before Uvicorn startup
+│   ├── setup.sh                 # Ubuntu ARM64 host setup (Docker, Certbot, swap, UFW/iptables)
+│   ├── deploy.sh                # Production build & health-verified startup script
+│   ├── enable_https.sh          # Automated Let's Encrypt HTTPS setup
+│   ├── backup.sh                # Consistent SQLite + persistent storage backup script
+│   └── nginx/                   # HTTP & HTTPS SSE-ready Nginx reverse proxy configs
 ├── data/
 │   ├── raw/                     # 6 original FinBase policy PDFs (sample_1.pdf .. sample_6.pdf)
 │   ├── processed/               # Extracted documents, sections, and tables JSON
 │   ├── structured/              # Policy JSON artifacts & generated SQLite DB
 │   └── evaluation/              # Labeled 48-query dataset & measured results JSON
-├── docs/                        # Phase architecture, audit, implementation, evaluation, & deployment docs
-├── scripts/                     # CLI scripts: run_ingestion.py, run_indexing.py, run_evaluation.py, manual_gemini_check.py
+├── docs/                        # Architecture, data quality, evaluation, & Oracle deployment docs
+├── scripts/                     # CLI scripts: run_ingestion.py, run_indexing.py, run_evaluation.py
 └── storage/                     # Generated local Qdrant collection & BM25 index
 ```
 
@@ -210,47 +223,13 @@ Open `http://localhost:5173`.
 
 ---
 
-## 9. Production Deployment (Render + Vercel)
+## 9. Production Deployment (Oracle Cloud Always Free ARM64)
 
-The project is deployment-ready for **Render Web Service** (FastAPI + SQLite + local Qdrant + BM25 on a persistent disk) and **Vercel** (React/Vite static frontend).
+The repository is configured for **Oracle Cloud Infrastructure (OCI) Always Free Ampere A1** (`VM.Standard.A1.Flex`, Ubuntu ARM64) using Docker Compose + Nginx + Certbot HTTPS with persistent host storage.
 
-### Persistent Storage Design (`PERSISTENT_STORAGE_DIR`)
-- Setting `PERSISTENT_STORAGE_DIR=/var/data` (Render's mounted disk path) automatically redirects runtime stores (`SQLITE_DB_PATH`, `QDRANT_LOCAL_PATH`, `BM25_INDEX_PATH`) under `/var/data/`, while source PDFs (`data/raw/`) and Phase 2.1 JSON artifacts (`data/processed/`, `data/structured/*.json`) continue loading from the repository root.
-- When `ENVIRONMENT=production`, FastAPI validates at startup that SQLite, Qdrant, and BM25 exist and are non-empty, failing fast with an actionable `ConfigurationError` rather than serving an empty knowledge base.
-- `scripts/run_indexing.py --if-missing` skips embedding generation in milliseconds once the persistent disk is initialized, while automatically seeding and indexing on first boot if the disk is empty.
+- **Persistent Storage (`PERSISTENT_STORAGE_DIR`):** Setting `PERSISTENT_STORAGE_DIR=/var/data` (mounted from `${FINBASE_DATA_DIR:-/opt/finbase/data}`) resolves `finbase_policies.db`, `storage/qdrant/`, and `storage/bm25_index.json` on persistent host storage across container rebuilds and VM reboots, while processed/structured JSONs load from `/app/data/`.
+- **Safe Initialization & Production Guard:** `deploy/entrypoint.sh` runs `python scripts/run_indexing.py --if-missing` to seed/embed missing stores once on first boot and skips in milliseconds on subsequent restarts. In `ENVIRONMENT=production`, FastAPI verifies SQLite, Qdrant, and BM25 readiness at startup and fails fast (`ConfigurationError`) if stores are missing. Local Qdrant requires `--workers 1` due to exclusive file locking.
 
-### Backend Setup — Render Web Service
-- **Root Directory:** `.` *(repository root so `backend/`, `data/`, and `scripts/` are accessible)*
-- **Runtime:** Python `3.12.10` (pinned via `.python-version`)
-- **Persistent Disk:** Attach a Render Disk mounted at `/var/data` (recommended >= `1 GB` for SQLite + Qdrant + BM25; `--workers 1` is required because local Qdrant uses an exclusive file lock)
-- **Instance Sizing Note:** `sentence-transformers` + `torch` + `BAAI/bge-small-en-v1.5` typically requires >= `2 GB` RAM (`Standard` plan or higher); Render's `512 MB` free instance is generally insufficient for PyTorch + BGE inference.
-- **Build Command:**
-  ```bash
-  pip install --upgrade pip && pip install --extra-index-url https://download.pytorch.org/whl/cpu -r backend/requirements.txt
-  ```
-- **Start Command:**
-  ```bash
-  python scripts/run_indexing.py --if-missing && uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT --workers 1
-  ```
-- **Health Check Path:** `/health`
-- **Render Environment Variables:**
-  - `ENVIRONMENT=production`
-  - `GOOGLE_API_KEY=<your-gemini-api-key>` *(or `GEMINI_API_KEY`)*
-  - `GEMINI_MODEL=gemini-3.5-flash-lite`
-  - `PERSISTENT_STORAGE_DIR=/var/data`
-  - `QDRANT_MODE=local`
-  - `CORS_ORIGINS=https://<your-vercel-app>.vercel.app` *(comma-separated or JSON list; never commit secrets)*
-
-### Frontend Setup — Vercel
-- **Root Directory:** `frontend`
-- **Framework Preset:** `Vite`
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Vercel Environment Variables:**
-  - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` *(never expose Gemini or backend keys in Vite env vars)*
-
-### Oracle Cloud Always Free Docker Deployment (Ampere A1 ARM64 — ₹0/month)
-For zero-cost full-stack self-hosting on an **Oracle Cloud Ampere A1 Ubuntu ARM64 VM** using Docker Compose + Nginx + Certbot HTTPS + host persistent storage (`/opt/finbase/data`):
 ```bash
 git clone https://github.com/abhishek-salunkergb/finbase-customer-support-assistant.git
 cd finbase-customer-support-assistant
@@ -260,6 +239,7 @@ bash deploy/deploy.sh
 # Optional once domain DNS points to VM:
 bash deploy/enable_https.sh <your-domain> <your-email>
 ```
+
 Full step-by-step instructions (OCI VCN ports, ARM64 configuration, backups via `deploy/backup.sh`, and TLS setup): [Oracle Cloud Deployment Guide](docs/oracle_cloud_deployment.md).
 
 ---
@@ -283,16 +263,11 @@ Run retrieval evaluation:
 .\backend\.venv\Scripts\python.exe scripts\run_evaluation.py
 ```
 
-Optional live Gemini check (requires `GOOGLE_API_KEY` or `GEMINI_API_KEY` in `.env`):
-```powershell
-.\backend\.venv\Scripts\python.exe scripts\manual_gemini_check.py
-```
-
 ---
 
 ## 11. Automated Testing & Technical Docs
 
-- **Backend tests (offline, Gemini mocked cleanly for `/api/v1/chat`):**
+- **Backend tests (60 tests; `/api/v1/chat` tests mock `ChatGoogleGenerativeAI`):**
   ```powershell
   cd backend
   .\.venv\Scripts\python.exe -m pytest -v
@@ -302,17 +277,16 @@ Optional live Gemini check (requires `GOOGLE_API_KEY` or `GEMINI_API_KEY` in `.e
   cd frontend
   npm run build
   ```
-- **Additional Documentation:**
+- **Technical Documentation:**
   - [System Architecture](docs/architecture.md)
   - [Data Quality Report](docs/data_quality_report.md)
   - [Retrieval Evaluation Report](docs/retrieval_evaluation_report.md)
-  - [Deployment Plan](docs/deployment_plan.md)
   - [Oracle Cloud Deployment Guide](docs/oracle_cloud_deployment.md)
 
 ---
 
-## 12. Known Limitations & Future Improvements
+## 12. Future Improvements
 
-- **Live Gemini API Verification:** Automated CI tests mock `ChatGoogleGenerativeAI`; running `scripts/manual_gemini_check.py` with a live API key is still needed once credentials are provisioned.
-- **Browser UI Inspection:** Automated headless browser verification (`chrome-devtools-mcp`) could not run under Node `v20.17.0` (`>= 20.19.0` required); full interactive browser testing on Node `20.19+` is recommended.
-- **Future Improvements:** Benchmark an optional cross-encoder reranker via `BaseReranker`, expand table-column extraction heuristics for headerless continuation fragments, and configure managed Qdrant Server/Cloud persistence when moving to stateless multi-worker cloud hosting (see [deployment_plan.md](docs/deployment_plan.md)).
+- Benchmark an optional cross-encoder reranker via `BaseReranker` (`backend/app/rag/reranker.py`).
+- Expand table-column extraction heuristics for headerless cross-page table continuations.
+- Configure external Qdrant Server (`QDRANT_MODE=server`) for multi-worker horizontal API scaling.
