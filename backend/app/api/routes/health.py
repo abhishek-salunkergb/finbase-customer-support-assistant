@@ -19,9 +19,9 @@ async def health_check(settings: Settings = Depends(get_settings)) -> HealthResp
     """Return service health metadata and non-secret configuration readiness checks."""
     checks = {
         "configuration": ComponentCheck(status="ok"),
-        "gemini": ComponentCheck(
-            status="ok" if settings.has_gemini_api_key else "not_configured",
-            detail=f"model={settings.GEMINI_MODEL}",
+        "openai": ComponentCheck(
+            status="ok" if settings.has_openai_api_key else "not_configured",
+            detail=f"model={settings.OPENAI_MODEL}",
         ),
         "qdrant": ComponentCheck(
             status="ok",

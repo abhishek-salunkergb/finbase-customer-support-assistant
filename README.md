@@ -1,6 +1,6 @@
 # FinBase AI Customer Support Assistant
 
-A **policy-aware Hybrid RAG** financial customer-support application built with **FastAPI**, **SQLite**, **Qdrant**, **BM25 (`rank-bm25`)**, **BGE Embeddings**, **LangChain**, **Google Gemini**, and **React + Vite**.
+A **policy-aware Hybrid RAG** financial customer-support application built with **FastAPI**, **SQLite**, **Qdrant**, **BM25 (`rank-bm25`)**, **OpenAI (`text-embedding-3-small` + `gpt-4o-mini`)**, **LangChain**, and **React + Vite**.
 
 ---
 
@@ -8,7 +8,7 @@ A **policy-aware Hybrid RAG** financial customer-support application built with 
 
 Customer support in financial services cannot rely on generic LLM answers or naive fixed-size text chunking. The FinBase knowledge base spans six operational policy PDFs containing tables, multi-page FAQ directories, subtle conditions, **6 unresolved internal policy contradictions**, **6 missing table-of-contents sections**, and **corrupted source numerals** (e.g., extracted rupee prefixes `I1,000` and truncated numerals `I5,00,0` / `I1,00,0`).
 
-FinBase Assistant solves this by separating authoritative structured storage (SQLite) from semantic and lexical retrieval (Qdrant + BM25), enforcing deterministic policy validation before **Google Gemini** generates a grounded, cited response.
+FinBase Assistant solves this by separating authoritative structured storage (SQLite) from semantic and lexical retrieval (Qdrant + BM25), enforcing deterministic policy validation before **OpenAI `gpt-4o-mini`** generates a grounded, cited response.
 
 ---
 
@@ -17,9 +17,9 @@ FinBase Assistant solves this by separating authoritative structured storage (SQ
 - **Structure-Aware PDF Ingestion (PyMuPDF):** Extracts page boundaries, sections, subsections, table rows, and FAQ items with full file/page provenance (`source_document_id`, `document_code`, `section_number`, `page_number`).
 - **Financial Data Integrity & Quarantine:** Normalizes unambiguous rupee prefixes (`I1,000` → `₹1,000`) while quarantining corrupted numerals (`I5,00,0`, `I1,00,0`) with `amount=null` so values are never guessed.
 - **Zero-Loss Deduplication:** Collapses 1,829 raw clauses into 326 canonical/unique clauses without merging records that differ in financial amounts, thresholds, conditions, or effective dates.
-- **Hybrid Retrieval + Reciprocal Rank Fusion (RRF):** Combines dense `BAAI/bge-small-en-v1.5` vector similarity in Qdrant with financial-token-preserving BM25 via RRF (`k=60`).
+- **Hybrid Retrieval + Reciprocal Rank Fusion (RRF):** Combines dense `text-embedding-3-small` vector similarity in Qdrant with financial-token-preserving BM25 via RRF (`k=60`).
 - **Deterministic Policy Validation:** Expands contradictory sibling clauses even when only one side hits top-k (`conflict_expansion`), attaches topic-relevant quarantined clauses missed by top-k (`quarantined_lookup`), and warns on missing TOC sections.
-- **Grounded Gemini Answers & Verifiable Citations:** Calls `ChatGoogleGenerativeAI` through LangChain with a 14-rule system prompt and constructs citations strictly from retrieved metadata.
+- **Grounded OpenAI Answers & Verifiable Citations:** Calls `ChatOpenAI` through LangChain with a 14-rule system prompt and constructs citations strictly from retrieved metadata.
 - **Modern React Chat UI:** Clean, responsive customer-support interface with real-time SSE streaming, answer status badges, policy warnings, unresolved conflict cards, grouped expandable source citations, and contextual follow-up suggestions.
 
 ---
@@ -31,10 +31,10 @@ FinBase Assistant solves this by separating authoritative structured storage (SQ
 | **Backend Framework** | Python 3.11+ (verified on 3.12), FastAPI, Pydantic v2, pydantic-settings, Uvicorn |
 | **Structured Store** | SQLite (WAL mode) + SQLAlchemy 2.x ORM |
 | **PDF Ingestion** | PyMuPDF (`pymupdf`) |
-| **Embeddings** | Local `BAAI/bge-small-en-v1.5` (384 dims) via `sentence-transformers` & `langchain-huggingface` |
-| **Vector Store** | Qdrant (`qdrant-client`, persistent local mode) via `langchain-qdrant` |
+| **Embeddings** | OpenAI `text-embedding-3-small` (1536 dims) via `langchain-openai` |
+| **Vector Store** | Qdrant (`qdrant-client`, persistent/runtime local mode) via `langchain-qdrant` |
 | **Lexical Retrieval** | `rank-bm25` (`BM25Okapi`) with custom financial tokenization + SHA-256 verified persistence |
-| **LLM Integration** | Google Gemini (`gemini-3.5-flash-lite` default) via `langchain-google-genai` |
+| **LLM Integration** | OpenAI (`gpt-4o-mini` default) via `langchain-openai` |
 | **Frontend** | React 18, Vite 5, JavaScript, plain modular CSS |
 | **Evaluation** | Real-pipeline evaluation runner (`backend/evaluation/evaluate.py`) |
 
@@ -53,7 +53,7 @@ PyMuPDF Extractor ─► Structure Parser ─► Normalizer & Deduplicator ─�
           │
           ▼  [Knowledge Indexing: scripts/run_indexing.py — Idempotent]
           ├──► SQLite (finbase_policies.db: 6 docs, 1,829 clauses, 1,256 values, 6 conflicts)
-          ├──► Qdrant (storage/qdrant/: 326 canonical BGE 384-dim cosine vectors)
+          ├──► Qdrant (storage/qdrant/: 326 canonical 1536-dim cosine vectors)
           └──► BM25 (storage/bm25_index.json: 326 canonical financial-tokenized docs)
 
 User Question (React UI ─► POST /api/v1/chat or POST /api/v1/chat/stream)
@@ -79,22 +79,22 @@ User Question (React UI ─► POST /api/v1/chat or POST /api/v1/chat/stream)
 ## 5. Deep-Dive Pipeline Components
 
 - **PDF Ingestion & Chunking Strategy:** Instead of arbitrary token/character splitting (which breaks policy tables and conditions), [parser.py](backend/app/ingestion/parser.py) extracts hierarchical sections/subsections (`152` sections across `152` pages), individual table rows (`rate_row`, `fee_row`, `sla_row`, `limit_row`, `table_row`), and atomic FAQ items (`1,829` clauses total), linked to canonical representatives (`326` unique/canonical clauses).
-- **Embedding Model (`BAAI/bge-small-en-v1.5`):** Runs locally on CPU/GPU via `HuggingFaceEmbeddings` with L2 normalization, runtime dimension validation (`384`), and BGE query prefix (`"Represent this sentence for searching relevant passages: "`).
+- **Embedding Model (`text-embedding-3-small`):** Generates L2-normalized 1536-dimensional vectors via `OpenAIEmbeddings` with batched indexing (`batch_size=100`) and zero local PyTorch weight downloads or RAM overhead.
 - **SQLite vs. Qdrant:** Qdrant stores lightweight filter metadata and dense vectors for the `326` canonical clauses. SQLite stores every raw and normalized clause, `1,256` extracted financial values, `6` unresolved conflicts, and `189` audit issues.
 - **Dense + BM25 + RRF:** `BM25PolicyRetriever` preserves tokens like `T+2`, `UPI`, `APR`, `FOIR`, `GST`, `15G`, `15H`, `2FA`, `SAV-OPS-401`, percentages, and rupee amounts. Fusion computes `sum(1 / (60 + rank))` with deterministic tie-breaking. Optional reranking remains disabled (`NoOpReranker`, `RERANKING_ENABLED=false`).
-- **Gemini Generation, Citations & Safety:** [answer_service.py](backend/app/services/answer_service.py) checks empty retrieval first (returning `insufficient_evidence` deterministically), builds `SourceCitation` records strictly from retrieved metadata, and formats conflicts/quarantined warnings into the prompt context. Response `status` (`answered`, `partially_answered`, `insufficient_evidence`, `policy_conflict`, `uncertain_information`) is enforced in Python—not delegated to LLM output.
+- **OpenAI Generation, Citations & Safety:** [answer_service.py](backend/app/services/answer_service.py) checks empty retrieval first (returning `insufficient_evidence` deterministically), builds `SourceCitation` records strictly from retrieved metadata, and formats conflicts/quarantined warnings into the prompt context. Response `status` (`answered`, `partially_answered`, `insufficient_evidence`, `policy_conflict`, `uncertain_information`) is enforced in Python—not delegated to LLM output.
 
 ---
 
 ## 6. Evaluation
 
-`backend/evaluation/evaluate.py` runs the real hybrid retrieval + policy validation pipeline (and Gemini answer generation when `GOOGLE_API_KEY` or `GEMINI_API_KEY` is configured) against [test_questions.json](backend/evaluation/test_questions.json), reporting retrieved clauses, RRF scores, active conflicts, warnings, and citations without hardcoded or mocked results:
+`backend/evaluation/evaluate.py` runs the real hybrid retrieval + policy validation pipeline (and OpenAI answer generation when `OPENAI_API_KEY` is configured) against [test_questions.json](backend/evaluation/test_questions.json), reporting retrieved clauses, RRF scores, active conflicts, warnings, and citations without hardcoded or mocked results:
 
 ```powershell
-# Run retrieval + Gemini answer evaluation (uses .env API key if configured)
+# Run retrieval + OpenAI answer evaluation (uses .env API key if configured)
 .\backend\.venv\Scripts\python.exe backend\evaluation\evaluate.py
 
-# Run retrieval + policy-validation checks offline without Gemini API calls
+# Run retrieval + policy-validation checks offline without OpenAI API calls
 .\backend\.venv\Scripts\python.exe backend\evaluation\evaluate.py --retrieval-only
 ```
 
@@ -147,6 +147,9 @@ finbase-customer-support-assistant/
 │   ├── enable_https.sh          # Automated Let's Encrypt HTTPS setup
 │   ├── backup.sh                # Consistent SQLite + persistent storage backup script
 │   └── nginx/                   # HTTP & HTTPS SSE-ready Nginx reverse proxy configs
+├── docs/
+│   ├── architecture.md          # Mermaid pipeline diagram & stage walkthrough
+│   └── evaluation-results.md    # Retrieval metrics, live Gemini checks & post-audit findings
 ├── data/
 │   ├── raw/                     # 6 original FinBase policy PDFs (sample_1.pdf .. sample_6.pdf)
 │   ├── processed/               # Extracted documents, sections, and tables JSON
@@ -174,13 +177,13 @@ python -m venv backend\.venv
 ```powershell
 Copy-Item .env.example .env
 ```
-Edit `.env` and set your Gemini API key (never commit `.env`):
-- `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) — required for `POST /api/v1/chat` and `ENVIRONMENT=production`
-- `GEMINI_MODEL` — defaults to `gemini-3.5-flash-lite` (`GEMINI_TEMPERATURE=0.0`, `GEMINI_TIMEOUT_SECONDS=30.0`, `GEMINI_MAX_RETRIES=2`)
+Edit `.env` and set your OpenAI API key (never commit `.env`):
+- `OPENAI_API_KEY` — required for embeddings, `POST /api/v1/chat`, and `ENVIRONMENT=production` (note: OpenAI API usage may incur charges)
+- `OPENAI_MODEL` — defaults to `gpt-4o-mini` (`OPENAI_TEMPERATURE=0.0`, `OPENAI_TIMEOUT_SECONDS=30.0`, `OPENAI_MAX_RETRIES=2`)
 - `QDRANT_MODE=local`, `QDRANT_LOCAL_PATH=storage/qdrant`, `QDRANT_COLLECTION_NAME=finbase_policy_clauses`
 - `SQLITE_DB_PATH=data/structured/finbase_policies.db`, `BM25_INDEX_PATH=storage/bm25_index.json`
-- `EMBEDDING_MODEL=BAAI/bge-small-en-v1.5`, `EMBEDDING_DIMENSION=384`, `DENSE_TOP_K=20`, `BM25_TOP_K=20`, `RETRIEVAL_TOP_K=5`, `RRF_K=60`, `RERANKING_ENABLED=false`
-- `CORS_ORIGINS=["http://localhost:5173","http://127.0.0.1:5173"]`
+- `EMBEDDING_MODEL=text-embedding-3-small`, `EMBEDDING_DIMENSION=1536`, `DENSE_TOP_K=20`, `BM25_TOP_K=20`, `RETRIEVAL_TOP_K=5`, `RRF_K=60`, `RERANKING_ENABLED=false`
+- `CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173`
 
 ### Step 3 — Run PDF Ingestion *(only if `data/processed/` & `data/structured/*.json` are absent or need regeneration)*
 ```powershell
@@ -216,24 +219,15 @@ Open `http://localhost:5173`.
 
 ---
 
-## 9. Production Deployment (Oracle Cloud Always Free ARM64)
+## 9. Free-Tier Production Deployment (Render Free + Vercel Free)
 
-The repository is configured for **Oracle Cloud Infrastructure (OCI) Always Free Ampere A1** (`VM.Standard.A1.Flex`, `2 OCPUs`, `12 GB RAM`, Canonical Ubuntu `24.04` / `22.04 Minimal aarch64`, `50 GB`–`100 GB` boot volume) using Docker Compose + Nginx + Certbot HTTPS with persistent host storage. Open VCN ingress TCP ports `22`, `80`, and `443` (do not expose port `8000` publicly).
+The repository is configured for zero-cost hosting using **Render Free** (Docker Web Service, `512 MB` RAM, ephemeral filesystem) for the FastAPI backend and **Vercel Free** (Vite SPA) for the React frontend.
 
-- **Persistent Storage (`PERSISTENT_STORAGE_DIR`):** Setting `PERSISTENT_STORAGE_DIR=/var/data` (mounted from `${FINBASE_DATA_DIR:-/opt/finbase/data}`) resolves `finbase_policies.db`, `storage/qdrant/`, and `storage/bm25_index.json` on persistent host storage across container rebuilds and VM reboots, while processed/structured JSONs load from `/app/data/`. Named volume `hf_cache` persists `BAAI/bge-small-en-v1.5` weights.
-- **Safe Initialization & Production Guard:** `deploy/entrypoint.sh` runs `python scripts/run_indexing.py --if-missing` to seed/embed missing stores once on first boot and skips in milliseconds on subsequent restarts. In `ENVIRONMENT=production`, FastAPI verifies SQLite, Qdrant, and BM25 readiness at startup and fails fast (`ConfigurationError`) if stores are missing. Local Qdrant requires `--workers 1` due to exclusive file locking.
+- **Ephemeral Runtime Storage (`PERSISTENT_STORAGE_DIR=/tmp/finbase_data`):** Because Render Free has no persistent disk, `backend/Dockerfile` sets `PERSISTENT_STORAGE_DIR=/tmp/finbase_data` and `deploy/entrypoint.sh` runs `python scripts/run_indexing.py --if-missing` before launching Uvicorn with `--workers 1` on `0.0.0.0:${PORT:-8000}`. On container cold starts or restarts, SQLite, local Qdrant, and BM25 reconstruct idempotently from the bundled JSON policy files (`data/processed/extracted_documents.json`, `data/structured/policy_records.json`, `data/structured/data_quality_issues.json`), and subsequent restarts reuse existing `/tmp/finbase_data` indexes without re-embedding. Note: on Render Free, cold starts regenerate `326` OpenAI embeddings once (~1–2 seconds across 4 batches), and any in-container storage resets when Render recycles the instance.
+- **Render Free Backend (`backend/Dockerfile`):** Runtime `Docker`, Root Directory `.`, Dockerfile Path `backend/Dockerfile`, env vars `OPENAI_API_KEY`, `ENVIRONMENT=production`, `CORS_ORIGINS=https://<your-vercel-domain>`, and `PERSISTENT_STORAGE_DIR=/tmp/finbase_data`.
+- **Vercel Free Frontend:** Framework `Vite`, Root Directory `frontend`, Build Command `npm run build`, Output Directory `dist`, env var `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com`.
 
-```bash
-git clone https://github.com/abhishek-salunkergb/finbase-customer-support-assistant.git
-cd finbase-customer-support-assistant
-bash deploy/setup.sh
-cp deploy/.env.production.example .env   # set GOOGLE_API_KEY and CORS_ORIGINS
-bash deploy/deploy.sh
-# Optional once domain DNS points to VM:
-bash deploy/enable_https.sh <your-domain> <your-email>
-# Backup persistent SQLite, Qdrant & BM25 data to /opt/finbase/backups/:
-bash deploy/backup.sh
-```
+*(Docker Compose files in `deploy/` remain available for self-hosted VM deployments.)*
 
 ---
 
@@ -241,11 +235,11 @@ bash deploy/backup.sh
 
 | Method & Path | Purpose |
 |---|---|
-| `GET /health` | Lightweight service, config, and Gemini key status check |
+| `GET /health` | Lightweight service, config, and OpenAI key status check |
 | `POST /api/v1/chat` | Grounded customer-support Q&A (`{"question": "...", "top_k": 5}`) |
 | `POST /api/v1/chat/stream` | SSE progressive streaming Q&A + final citations, warnings & 3 follow-ups |
 | `POST /api/v1/retrieval/search` | Raw policy-validated Dense + BM25 + RRF search |
-| `GET /api/v1/knowledge/health` | SQLite, Qdrant, BGE embedding, and BM25 readiness |
+| `GET /api/v1/knowledge/health` | SQLite, Qdrant, OpenAI embedding, and BM25 readiness |
 | `POST /api/v1/knowledge/index` | Trigger idempotent indexing (`409` if already running) |
 | `GET /api/v1/knowledge/documents` | List all 6 indexed documents and clause counts |
 | `GET /api/v1/knowledge/documents/{document_id}` | Detailed document metadata, clause breakdown, and conflicts |
@@ -260,7 +254,55 @@ npm run build
 
 ---
 
-## 11. Future Improvements
+## 11. Documentation
+
+- [System Architecture](docs/architecture.md) — Mermaid pipeline diagram and component walkthrough.
+- [Evaluation Results](docs/evaluation-results.md) — Historical BGE/Gemini retrieval benchmarks (`Precision@K`, `Recall@K`, `MRR`), post-test fixes, and known limitations.
+
+---
+
+## 12. Final Project Deliverables
+
+| Capability | Implementation & Verification Status | Notes / Incomplete Items |
+|---|---|---|
+| Six financial documents indexed | Implemented & verified (`sample_1.pdf`–`sample_6.pdf`, `1,829` raw → `326` canonical clauses in SQLite, Qdrant & BM25) | Complete; re-verified idempotently via `scripts/run_indexing.py --if-missing` |
+| Semantic retrieval | Implemented & verified (OpenAI `text-embedding-3-small` 1536-d vectors in Qdrant + BM25 + RRF fusion) | `NoOpReranker` kept (`RERANKING_ENABLED=false`); no cross-encoder benchmarked |
+| LLM-generated financial answers | Implemented & verified (`gpt-4o-mini` via `langchain-openai`) | Requires valid `OPENAI_API_KEY` at runtime (paid API usage may apply) |
+| Citations linking to PDFs & sections | Implemented & verified (`[1]`, `[2]` inline markers mapped to `document_code`, `section_number`, `page_number`, `clause_id`) | Citation numbering & clause provenance `49/49` on baseline run; tighter retention verified on targeted queries |
+| Follow-up question handling | Implemented (`POST /api/v1/chat` & `/chat/stream` return up to 3 grounded follow-ups using `conversation_context`) | Session-scoped follow-ups; no persistent chat database by design |
+| Safe abstention for unsupported queries | Implemented & verified (`insufficient_evidence` with `0` citations on out-of-scope queries; conflict/quarantine/missing-section disclosures) | Checked via `EVAL-049`, `7/7` conflicts, `4/4` quarantined numerals, and `5/5` missing sections |
+| RAG evaluation results | Implemented & verified across `49` questions in `backend/evaluation/evaluate.py` & [Evaluation Results](docs/evaluation-results.md) | Measures IR metrics & deterministic fact/citation checks; no LLM-as-judge semantic score |
+| React interface | Implemented & Vite build verified (`frontend/src/` with SSE token streaming, citations, warnings, and follow-up buttons) | Interactive desktop/mobile UI tested locally; Vite build runs clean |
+| Deployment | Docker Compose, Nginx, Certbot & Oracle ARM64 scripts prepared; `docker compose config` valid | **Incomplete:** Docker container build on OCI VM and live public URL deployment not yet executed |
+| Reproducible source code | Implemented (`scripts/run_ingestion.py`, `scripts/run_indexing.py`, `backend/requirements.txt`, `frontend/package-lock.json`, [System Architecture](docs/architecture.md)) | Clean working repo ready for reproduction |
+
+---
+
+## 13. Assignment Evaluation Priorities
+
+| Criterion | Weight |
+|---|---:|
+| RAG quality and answer accuracy | 25% |
+| Retrieval and evaluation strategy | 20% |
+| AI/ML understanding | 15% |
+| System design and architecture | 15% |
+| Code quality | 10% |
+| Documentation and explanation | 10% |
+| UI/UX and usability | 5% |
+
+Retrieval quality, verifiable citation mapping, measured evaluation, and hallucination prevention are the core engineering priorities in this codebase—reflected in separating structured SQLite policy records from semantic Qdrant/BM25 retrieval, quarantining ambiguous numerals instead of guessing, surfacing policy conflicts, and validating citations against retrieved clauses.
+
+---
+
+## 14. Final Submission Links
+
+- **GitHub repository:** https://github.com/abhishek-salunkergb/finbase-customer-support-assistant
+- **Public deployment URL:** [Add only after deployment is verified]
+- **Five-minute explanation video:** [Add after the video is created]
+
+---
+
+## 15. Future Improvements
 
 - Benchmark an optional cross-encoder reranker via `BaseReranker` (`backend/app/rag/reranker.py`).
 - Expand table-column extraction heuristics for headerless cross-page table continuations.

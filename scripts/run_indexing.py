@@ -32,6 +32,13 @@ def _stores_already_ready(container) -> tuple[bool, dict[str, int | str]]:
         local_path = qdrant_store.local_path
         if local_path is None or not (local_path / "collection").exists():
             return False, {"reason": "qdrant_missing"}
+        meta = qdrant_store._read_collection_meta()
+        if (
+            not meta
+            or meta.get("embedding_model") != container.embedding_service.model_name
+            or meta.get("embedding_dimension") != container.embedding_service.expected_dimension
+        ):
+            return False, {"reason": "qdrant_embedding_mismatch"}
     qdrant_health = qdrant_store.health_check()
     qdrant_points = int(qdrant_health.get("points_count", 0))
     if qdrant_health["status"] != "ok" or qdrant_points != canonical:
@@ -65,12 +72,15 @@ def main() -> int:
     configure_logging(level=settings.LOG_LEVEL, log_format="text")
     container = build_service_container(settings)
     try:
-        if args.if_missing and not args.rebuild:
+        rebuild = args.rebuild
+        if args.if_missing and not rebuild:
             ready, info = _stores_already_ready(container)
             if ready:
                 print(json.dumps({"status": "skipped", "consistency_verified": True, **info}, indent=2))
                 return 0
-        result = container.knowledge_service.run_indexing(rebuild=args.rebuild)
+            if info.get("reason") == "qdrant_embedding_mismatch":
+                rebuild = True
+        result = container.knowledge_service.run_indexing(rebuild=rebuild)
         print(result.model_dump_json(indent=2))
         return 0 if result.consistency_verified else 1
     finally:

@@ -1,4 +1,4 @@
-"""Grounded RAG answer generation using LangChain Google Gemini and hybrid retrieval."""
+"""Grounded RAG answer generation using LangChain OpenAI and hybrid retrieval."""
 
 from collections.abc import Iterator
 import json
@@ -7,7 +7,7 @@ from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 
 from ..core.config import Settings
 from ..core.exceptions import ConfigurationError, ExternalServiceError
@@ -69,6 +69,194 @@ _SCOPE_STOPWORDS: frozenset[str] = frozenset(
 )
 
 
+_CROSS_DOC_CUES: tuple[str, ...] = (
+    "compare",
+    "versus",
+    " vs ",
+    " vs.",
+    "difference between",
+    "across finbase",
+    "across all",
+)
+
+_TITLE_GENERIC_WORDS: frozenset[str] = frozenset(
+    {
+        "finbase",
+        "master",
+        "guidelines",
+        "comprehensive",
+        "handbook",
+        "cardholder",
+        "agreement",
+        "operational",
+        "operations",
+        "manual",
+        "policy",
+        "policies",
+        "document",
+        "sop",
+        "digital",
+        "banking",
+        "accounts",
+        "account",
+        "products",
+        "verification",
+        "and",
+        "the",
+        "for",
+    }
+)
+
+_CONFLICT_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the", "and", "for", "with", "from", "that", "this", "what", "when", "where",
+        "which", "who", "how", "can", "are", "was", "were", "will", "has", "have",
+        "is", "or", "if", "in", "on", "to", "of", "at", "by", "as", "an", "do", "no", "it",
+        "finbase", "policy", "policies", "section", "sections", "page", "pages",
+        "states", "state", "whereas", "faq", "faqs", "entries", "occurrences",
+        "manual", "standard", "guidelines", "instead", "without", "mentioning",
+        "covers", "cover", "under", "within", "about", "into", "first", "beyond",
+        "additionally", "explicitly", "specifies", "narrower", "different", "extra",
+        "day", "days", "month", "months", "year", "calendar", "business", "prior",
+        "completing", "personal", "loan", "loans", "credit", "card", "cards",
+        "fixed", "deposit", "deposits", "savings", "account", "accounts", "bank",
+        "upi", "atm", "master", "matrix", "schedule", "scenario", "items", "mis-cite",
+        "attributed", "attribute", "preceding", "previous", "starting", "reduced",
+        "applicable", "total", "all", "only", "both", "even", "note",
+    }
+)
+
+
+def _extract_doc_focus_ids(
+    question: str,
+    results: list[RetrievedEvidenceItem],
+) -> set[str]:
+    """Infer target document_id(s) when a question explicitly specifies product subject(s)."""
+    q_lower = f" {question.lower()} "
+    if any(cue in q_lower for cue in _CROSS_DOC_CUES):
+        return set()
+
+    # Check if the question literally references a clause code prefix (e.g. CC-SEC-404, SAV-OPS-403).
+    q_codes = set(re.findall(r"\b[a-z]{2,4}-[a-z]{2,4}-\d{3}\b", q_lower))
+    doc_titles: dict[str, str] = {}
+    code_matched_docs: set[str] = set()
+    for item in results:
+        doc_titles[item.document_id] = item.document_title
+        item_text_lower = item.original_text.lower()
+        if any(code in item_text_lower for code in q_codes):
+            code_matched_docs.add(item.document_id)
+
+    matched_docs: set[str] = set(code_matched_docs)
+    for doc_id, title in doc_titles.items():
+        subject_words = [
+            w
+            for w in re.findall(r"[a-z]+", title.lower())
+            if len(w) >= 3 and w not in _TITLE_GENERIC_WORDS
+        ]
+        # Require either a consecutive two-word title phrase (e.g., "fixed deposit", "credit card",
+        # "personal loan"), its natural initialism (e.g., "fd" for Fixed Deposits), or an
+        # unambiguous distinctive single subject word from the title.
+        phrase_hit = any(
+            bool(
+                re.search(
+                    rf"\b{re.escape(subject_words[i].rstrip('s'))}s?\s+"
+                    rf"{re.escape(subject_words[i + 1].rstrip('s'))}s?\b",
+                    q_lower,
+                )
+            )
+            or bool(
+                re.search(
+                    rf"\b{re.escape(subject_words[i][0] + subject_words[i + 1][0])}s?\b",
+                    q_lower,
+                )
+            )
+            for i in range(len(subject_words) - 1)
+        )
+        single_hit = any(
+            w in {"upi", "savings", "kyc", "wealth", "refund", "settlement"}
+            and re.search(rf"\b{re.escape(w.rstrip('s'))}s?\b", q_lower)
+            for w in subject_words
+        )
+        if phrase_hit or single_hit:
+            matched_docs.add(doc_id)
+
+    return matched_docs if len(matched_docs) == 1 else set()
+
+
+def _is_conflict_relevant_to_question(
+    question: str,
+    conflict: PolicyConflictRecord,
+) -> bool:
+    """Return True when the question directly asks about terms involved in this conflict."""
+    q_tokens = {
+        tok
+        for tok in re.findall(r"[a-z0-9%+.-]{2,}", question.lower())
+        if tok not in _CONFLICT_STOPWORDS and not tok.isdigit()
+    }
+    if not q_tokens:
+        return False
+    conflict_text = (
+        f"{conflict.conflict_description} "
+        f"{' '.join(conflict.conflicting_values)}"
+    ).lower()
+    c_tokens = {
+        tok
+        for tok in re.findall(r"[a-z0-9%+.-]{2,}", conflict_text)
+        if tok not in _CONFLICT_STOPWORDS and not tok.isdigit()
+    }
+    return bool(q_tokens & c_tokens)
+
+
+def _filter_focused_evidence(
+    question: str,
+    retrieval_response: RetrievalSearchResponse,
+) -> RetrievalSearchResponse:
+    """Narrow results to explicitly targeted product document(s) and relevant conflicts."""
+    results = list(retrieval_response.results)
+    if not results:
+        return retrieval_response
+
+    focused_doc_ids = _extract_doc_focus_ids(question, results)
+    if focused_doc_ids:
+        focused = [item for item in results if item.document_id in focused_doc_ids]
+        if focused:
+            results = focused
+
+    cleaned_results: list[RetrievedEvidenceItem] = []
+    for item in results:
+        relevant_conflicts = [
+            conf
+            for conf in item.conflicts
+            if _is_conflict_relevant_to_question(question, conf)
+        ]
+        # Drop pure conflict_expansion items whose conflict was filtered out as off-topic.
+        if (
+            "conflict_expansion" in item.retrieval_methods
+            and len(item.retrieval_methods) == 1
+            and not relevant_conflicts
+        ):
+            continue
+        if len(relevant_conflicts) != len(item.conflicts):
+            item = item.model_copy(
+                update={
+                    "conflicts": relevant_conflicts,
+                    "has_unresolved_conflict": bool(relevant_conflicts),
+                    "conflict_ids": [c.conflict_id for c in relevant_conflicts],
+                }
+            )
+        cleaned_results.append(item)
+
+    new_meta = retrieval_response.metadata.model_copy(
+        update={
+            "has_any_conflict": any(item.has_unresolved_conflict for item in cleaned_results),
+            "has_any_uncertainty": any(item.is_uncertain for item in cleaned_results),
+        }
+    )
+    return retrieval_response.model_copy(
+        update={"results": cleaned_results, "metadata": new_meta}
+    )
+
+
 def is_out_of_scope_retrieval(
     question: str,
     retrieval_response: RetrievalSearchResponse,
@@ -107,19 +295,19 @@ def is_out_of_scope_retrieval(
     return False
 
 
-def build_gemini_chat_model(settings: Settings) -> ChatGoogleGenerativeAI:
-    """Create a LangChain ChatGoogleGenerativeAI client from Settings cleanly."""
-    api_key = settings.resolved_gemini_api_key
+def build_openai_chat_model(settings: Settings) -> ChatOpenAI:
+    """Create a LangChain ChatOpenAI client from Settings cleanly."""
+    api_key = settings.resolved_openai_api_key
     if not api_key:
         raise ConfigurationError(
-            "Gemini API key is not configured. Set GOOGLE_API_KEY or GEMINI_API_KEY in your environment."
+            "OpenAI API key is not configured. Set OPENAI_API_KEY in your environment."
         )
-    return ChatGoogleGenerativeAI(
-        model=settings.GEMINI_MODEL,
-        google_api_key=api_key,
-        temperature=settings.GEMINI_TEMPERATURE,
-        timeout=settings.GEMINI_TIMEOUT_SECONDS,
-        max_retries=settings.GEMINI_MAX_RETRIES,
+    return ChatOpenAI(
+        model=settings.OPENAI_MODEL,
+        api_key=api_key,
+        temperature=settings.OPENAI_TEMPERATURE,
+        timeout=settings.OPENAI_TIMEOUT_SECONDS,
+        max_retries=settings.OPENAI_MAX_RETRIES,
     )
 
 
@@ -167,7 +355,7 @@ _DISCOVERY_FALLBACK_QUESTIONS: tuple[str, ...] = (
 
 
 def parse_answer_and_suggestions(raw_text: str) -> tuple[str, list[str]]:
-    """Strip any trailing FOLLOW_UP_SUGGESTIONS block from raw Gemini output cleanly."""
+    """Strip any trailing FOLLOW_UP_SUGGESTIONS block from raw LLM output cleanly."""
     match = _FOLLOW_UP_BLOCK_RE.search(raw_text)
     if not match:
         return raw_text.strip(), []
@@ -318,18 +506,21 @@ def select_and_renumber_citations(
         return answer_text, build_citations(evidence_items)
 
     keep_indices: list[int] = list(referenced_nums)
-    # Preserve relevant conflict/quarantined provenance without re-introducing unrelated documents
-    # that the grounded answer intentionally ignored.
-    cited_doc_codes = {evidence_items[i - 1].document_code for i in referenced_nums}
+    # Preserve quarantined numerals and contradicting siblings for conflicts already represented
+    # in cited clauses, without attaching unrelated uncited clauses from the same document.
+    cited_conflict_ids = {
+        conf_id
+        for i in referenced_nums
+        for conf_id in evidence_items[i - 1].conflict_ids
+    }
     for idx, item in enumerate(evidence_items, start=1):
         if idx in keep_indices:
             continue
-        is_quarantined_match = "quarantined_lookup" in item.retrieval_methods
-        is_same_doc_safety = (
-            item.document_code in cited_doc_codes
-            and (item.has_unresolved_conflict or item.is_uncertain)
+        is_quarantined_match = "quarantined_lookup" in item.retrieval_methods or any(
+            fv.is_uncertain and fv.amount is None for fv in item.financial_values
         )
-        if is_quarantined_match or is_same_doc_safety:
+        is_cited_conflict_sibling = bool(set(item.conflict_ids) & cited_conflict_ids)
+        if is_quarantined_match or is_cited_conflict_sibling:
             keep_indices.append(idx)
 
     old_to_new = {old_idx: new_idx for new_idx, old_idx in enumerate(keep_indices, start=1)}
@@ -444,6 +635,8 @@ def determine_response_status(
     retrieval_response: RetrievalSearchResponse,
     conflicts: list[PolicyConflictRecord],
     answer_text: str,
+    *,
+    cited_items: list[RetrievedEvidenceItem] | None = None,
 ) -> ChatStatus:
     """Determine structured response status deterministically from validation state and answer."""
     results = retrieval_response.results
@@ -464,9 +657,14 @@ def determine_response_status(
     answer_lower = answer_text.lower()
     has_abstention_language = any(phrase in answer_lower for phrase in _ABSTENTION_PHRASES)
 
+    # Only escalate for table-structure uncertainty when the answer actually relied on/cited
+    # the uncertain clause (avoid polluting well-supported answers from unrelated tail clauses).
+    relevance_pool = cited_items if cited_items is not None else results
+    has_cited_structure_uncertainty = any(item.is_uncertain for item in relevance_pool)
+
     if (
         retrieval_response.metadata.missing_section_warnings
-        or retrieval_response.metadata.has_any_uncertainty
+        or has_cited_structure_uncertainty
     ):
         return "partially_answered"
 
@@ -488,7 +686,7 @@ def determine_response_status(
 
 
 class AnswerService:
-    """Coordinates policy retrieval with grounded LangChain Gemini answer generation."""
+    """Coordinates policy retrieval with grounded LangChain OpenAI answer generation."""
 
     def __init__(
         self,
@@ -505,7 +703,7 @@ class AnswerService:
         if self._chat_model is not None:
             return self._chat_model
         # Build and cache lazily so app startup succeeds cleanly before an API key is configured.
-        self._chat_model = build_gemini_chat_model(self.settings)
+        self._chat_model = build_openai_chat_model(self.settings)
         return self._chat_model
 
     def _retrieve_context(
@@ -535,7 +733,9 @@ class AnswerService:
             )
             return clean_resp, [], [], True
 
+        retrieval_response = _filter_focused_evidence(request.question, retrieval_response)
         retrieval_response = self._expand_section_completeness(request, retrieval_response)
+        retrieval_response = _filter_focused_evidence(request.question, retrieval_response)
         conflicts, warnings = collect_conflicts_and_warnings(retrieval_response)
         return retrieval_response, conflicts, warnings, False
 
@@ -701,7 +901,7 @@ class AnswerService:
             warnings=warnings,
             conflicts=conflicts,
             follow_up_suggestions=suggestions,
-            model=self.settings.GEMINI_MODEL,
+            model=self.settings.OPENAI_MODEL,
             retrieval_metadata=retrieval_response.metadata,
         )
 
@@ -716,15 +916,24 @@ class AnswerService:
         answer_text, llm_suggestions = parse_answer_and_suggestions(raw_answer_text)
         if not answer_text:
             raise ExternalServiceError(
-                "Gemini returned an empty response.",
-                details={"model": self.settings.GEMINI_MODEL},
+                "OpenAI returned an empty response.",
+                details={"model": self.settings.OPENAI_MODEL},
             )
 
         clean_answer, citations = select_and_renumber_citations(
             answer_text,
             retrieval_response.results,
         )
-        status = determine_response_status(retrieval_response, conflicts, clean_answer)
+        cited_clause_ids = {c.clause_id for c in citations}
+        cited_items = [
+            item for item in retrieval_response.results if item.clause_id in cited_clause_ids
+        ]
+        status = determine_response_status(
+            retrieval_response,
+            conflicts,
+            clean_answer,
+            cited_items=cited_items,
+        )
         if status == "insufficient_evidence":
             citations = []
         suggestions = build_follow_up_suggestions(
@@ -742,7 +951,7 @@ class AnswerService:
             warnings=warnings,
             conflicts=conflicts,
             follow_up_suggestions=suggestions,
-            model=self.settings.GEMINI_MODEL,
+            model=self.settings.OPENAI_MODEL,
             retrieval_metadata=retrieval_response.metadata,
         )
 
@@ -770,12 +979,12 @@ class AnswerService:
             )
         except Exception as exc:
             logger.error(
-                "Gemini answer generation failed",
-                extra={"model": self.settings.GEMINI_MODEL, "error_type": type(exc).__name__},
+                "OpenAI answer generation failed",
+                extra={"model": self.settings.OPENAI_MODEL, "error_type": type(exc).__name__},
             )
             raise ExternalServiceError(
-                "Unable to generate a response from Gemini at this time. Please retry shortly.",
-                details={"model": self.settings.GEMINI_MODEL, "error_type": type(exc).__name__},
+                "Unable to generate a response from OpenAI at this time. Please retry shortly.",
+                details={"model": self.settings.OPENAI_MODEL, "error_type": type(exc).__name__},
             ) from exc
 
         raw_answer_text = extract_message_text(ai_message)
@@ -852,12 +1061,12 @@ class AnswerService:
                 yield f"event: done\ndata: {final_resp.model_dump_json()}\n\n"
             except Exception as exc:
                 logger.error(
-                    "Gemini streaming generation failed",
-                    extra={"model": self.settings.GEMINI_MODEL, "error_type": type(exc).__name__},
+                    "OpenAI streaming generation failed",
+                    extra={"model": self.settings.OPENAI_MODEL, "error_type": type(exc).__name__},
                 )
                 err_payload = {
                     "error_code": "EXTERNAL_SERVICE_ERROR",
-                    "message": "Unable to generate a response from Gemini at this time. Please retry shortly.",
+                    "message": "Unable to generate a response from OpenAI at this time. Please retry shortly.",
                 }
                 yield f"event: error\ndata: {json.dumps(err_payload, ensure_ascii=False)}\n\n"
 

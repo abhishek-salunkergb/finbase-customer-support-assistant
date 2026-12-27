@@ -64,8 +64,8 @@ export default function Header({ backendStatus, hasMessages, onResetChat }) {
           <div
             className={`status-pill ${statusClass}`}
             title={
-              backendStatus.online && backendStatus.geminiStatus === "not_configured"
-                ? "Backend reachable; configure GOOGLE_API_KEY or GEMINI_API_KEY on the server for live replies."
+              backendStatus.online && backendStatus.openaiStatus === "not_configured"
+                ? "Backend reachable; configure OPENAI_API_KEY on the server for live replies."
                 : undefined
             }
           >

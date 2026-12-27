@@ -18,7 +18,7 @@ export default function App() {
   const [backendStatus, setBackendStatus] = useState({
     checking: true,
     online: false,
-    geminiStatus: "checking",
+    openaiStatus: "checking",
   });
 
   const chatScrollRef = useRef(null);
@@ -34,7 +34,7 @@ export default function App() {
         setBackendStatus({
           checking: false,
           online: health.online,
-          geminiStatus: health.geminiStatus,
+          openaiStatus: health.openaiStatus,
         });
       }
     });

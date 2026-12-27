@@ -8,7 +8,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from ..core.config import Settings
 from ..core.exceptions import ConfigurationError
 from ..rag.bm25 import BM25PolicyRetriever
-from ..rag.embeddings import BaseEmbeddingService, BgeEmbeddingService
+from ..rag.embeddings import BaseEmbeddingService, OpenAIEmbeddingService
 from ..rag.hybrid import HybridRetriever
 from ..rag.reranker import NoOpReranker
 from ..rag.validator import PolicyEvidenceValidator
@@ -49,12 +49,11 @@ def build_service_container(
     policy_db = PolicyDatabaseRepository(
         settings.resolve_storage_path(settings.SQLITE_DB_PATH)
     )
-    emb_service: BaseEmbeddingService = embedding_service or BgeEmbeddingService(
+    emb_service: BaseEmbeddingService = embedding_service or OpenAIEmbeddingService(
+        api_key=settings.resolved_openai_api_key,
         model_name=settings.EMBEDDING_MODEL,
         expected_dimension=settings.EMBEDDING_DIMENSION,
-        device=settings.EMBEDDING_DEVICE,
         batch_size=settings.EMBEDDING_BATCH_SIZE,
-        query_instruction=settings.BGE_QUERY_INSTRUCTION,
     )
     qdrant_api_key = (
         settings.QDRANT_API_KEY.get_secret_value()

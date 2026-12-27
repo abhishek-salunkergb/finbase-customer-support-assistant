@@ -1,55 +1,1132 @@
 {
-  "description": "Evaluation questions covering core FinBase policies, limits, eligibility, conflicts, corrupted numerals, missing sections, and out-of-scope abstention.",
-  "questions": [
+  "dataset_name": "finbase_retrieval_eval_v1",
+  "version": "1.0.0",
+  "description": "Grounded 48-query evaluation dataset mapped strictly to actual Phase 2.1 canonical clause_ids and missing TOC sections in finbase_policies.db. Augmented with policy-verified expected_status, expected_facts, and an out-of-scope abstention check (EVAL-049).",
+  "queries": [
     {
-      "id": "Q1",
-      "category": "fixed_deposits",
-      "question": "What are the FD interest rates for regular and senior citizens across all available tenure categories?"
+      "query_id": "EVAL-001",
+      "category": "exact_keyword",
+      "query": "NPCI response code U69 UPI timeout",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0234": 2,
+        "FB-SOP-PAY-2026-V4-CL-0013": 2,
+        "FB-SOP-PAY-2026-V4-CL-0139": 1
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "U69",
+        "PAY-ERR-403",
+        "T+2"
+      ]
     },
     {
-      "id": "Q2",
-      "category": "personal_loans",
-      "question": "What are the minimum eligibility criteria for a salaried person applying for a FinBase personal loan? Include age, income, employment experience, credit score, and FOIR."
+      "query_id": "EVAL-002",
+      "category": "exact_keyword",
+      "query": "FOIR threshold Fixed Obligation to Income Ratio personal loan",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0013": 2,
+        "FB-POL-PL-2026-V4-CL-0238": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "55%",
+        "FOIR"
+      ]
     },
     {
-      "id": "Q3",
-      "category": "upi_limits",
-      "question": "What are the daily UPI transaction limits, maximum number of transactions, and restrictions for newly linked bank accounts or PIN resets?"
+      "query_id": "EVAL-003",
+      "category": "exact_keyword",
+      "query": "CC-SEC-404 credit card daily ATM cash withdrawal cap",
+      "relevant_clauses": {
+        "FB-POL-CC-2026-V5-CL-0246": 2,
+        "FB-POL-CC-2026-V5-CL-0314": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-CC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "CC-SEC-404",
+        "25,000",
+        "3"
+      ]
     },
     {
-      "id": "Q4",
+      "query_id": "EVAL-004",
+      "category": "exact_keyword",
+      "query": "Form 15G Form 15H TDS exemption fixed deposit",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0008": 2,
+        "FB-POL-FDW-2026-V3-CL-0007": 1,
+        "FB-POL-FDW-2026-V3-CL-0126": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "15G",
+        "15H",
+        "60"
+      ]
+    },
+    {
+      "query_id": "EVAL-005",
+      "category": "exact_keyword",
+      "query": "DICGC deposit insurance coverage limit FinBase",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0133": 2,
+        "FB-POL-FDW-2026-V3-CL-0237": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "DICGC",
+        "5,00,000"
+      ]
+    },
+    {
+      "query_id": "EVAL-006",
+      "category": "exact_keyword",
+      "query": "SAV-OPS-401 POS E-commerce daily limit savings account",
+      "relevant_clauses": {
+        "FB-POL-SAV-2026-V3-CL-0234": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": true,
+      "expected_missing_sections": [],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "SAV-OPS-401",
+        "2,00,000",
+        "Free"
+      ]
+    },
+    {
+      "query_id": "EVAL-007",
+      "category": "natural_language",
+      "query": "What is the standard daily UPI transaction limit and transaction count?",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0001": 2,
+        "FB-SOP-PAY-2026-V4-CL-0002": 2,
+        "FB-SOP-PAY-2026-V4-CL-0135": 1,
+        "FB-POL-SAV-2026-V3-CL-0005": 2,
+        "FB-POL-SAV-2026-V3-CL-0136": 1
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4",
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "1,00,000",
+        "20"
+      ]
+    },
+    {
+      "query_id": "EVAL-008",
+      "category": "natural_language",
+      "query": "What is the UPI transfer limit during the first 24 hours after linking a new bank account or resetting PIN?",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0004": 2,
+        "FB-SOP-PAY-2026-V4-CL-0005": 2,
+        "FB-SOP-PAY-2026-V4-CL-0006": 1,
+        "FB-SOP-PAY-2026-V4-CL-0134": 1
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "5,000",
+        "24 hours",
+        "1,00,000"
+      ]
+    },
+    {
+      "query_id": "EVAL-009",
+      "category": "natural_language",
+      "query": "How long does failed debit reversal take on UPI?",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0007": 2,
+        "FB-SOP-PAY-2026-V4-CL-0132": 1,
+        "FB-SOP-PAY-2026-V4-CL-0299": 2
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [
+        "CONF-PAY-SLA-001"
+      ],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "policy_conflict",
+      "expected_facts": [
+        "T+2",
+        "T+1|T + 1",
+        "100"
+      ]
+    },
+    {
+      "query_id": "EVAL-010",
+      "category": "natural_language",
+      "query": "How do I dispute an unauthorized or double merchant debit and when is provisional credit given?",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0011": 2,
+        "FB-SOP-PAY-2026-V4-CL-0012": 2,
+        "FB-SOP-PAY-2026-V4-CL-0136": 1,
+        "FB-SOP-PAY-2026-V4-CL-0137": 1
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "3 calendar days",
+        "7"
+      ]
+    },
+    {
+      "query_id": "EVAL-011",
+      "category": "natural_language",
+      "query": "Compare the annual membership fees and foreign currency markup for FinBase Neo, Luxe, and Metal credit cards.",
+      "relevant_clauses": {
+        "FB-POL-CC-2026-V5-CL-0311": 2,
+        "FB-POL-CC-2026-V5-CL-0313": 2,
+        "FB-POL-CC-2026-V5-CL-0001": 1,
+        "FB-POL-CC-2026-V5-CL-0005": 1,
+        "FB-POL-CC-2026-V5-CL-0006": 1,
+        "FB-POL-CC-2026-V5-CL-0010": 1,
+        "FB-POL-CC-2026-V5-CL-0011": 1,
+        "FB-POL-CC-2026-V5-CL-0015": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-CC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "999",
+        "4,999",
+        "3.50%",
+        "1.50%",
+        "1.00%"
+      ]
+    },
+    {
+      "query_id": "EVAL-012",
+      "category": "natural_language",
+      "query": "What is the minimum CIBIL score and DPD history required for a FinBase personal loan?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0009": 2,
+        "FB-POL-PL-2026-V4-CL-0011": 2,
+        "FB-POL-PL-2026-V4-CL-0140": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "720",
+        "Zero",
+        "12 months"
+      ]
+    },
+    {
+      "query_id": "EVAL-013",
+      "category": "natural_language",
+      "query": "What penalty applies for premature withdrawal of a Fixed Deposit?",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0003": 2,
+        "FB-POL-FDW-2026-V3-CL-0004": 2,
+        "FB-POL-FDW-2026-V3-CL-0002": 1,
+        "FB-POL-FDW-2026-V3-CL-0125": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "1.00%",
+        "7 days"
+      ]
+    },
+    {
+      "query_id": "EVAL-014",
+      "category": "natural_language",
+      "query": "What are the interest rates for senior citizens on Fixed Deposits?",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0001": 2,
+        "FB-POL-FDW-2026-V3-CL-0231": 2,
+        "FB-POL-FDW-2026-V3-CL-0229": 1,
+        "FB-POL-FDW-2026-V3-CL-0230": 1,
+        "FB-POL-FDW-2026-V3-CL-0232": 1,
+        "FB-POL-FDW-2026-V3-CL-0233": 1,
+        "FB-POL-FDW-2026-V3-CL-0124": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "0.50%",
+        "6.00%",
+        "6.75%",
+        "8.00%",
+        "7.75%",
+        "7.50%"
+      ]
+    },
+    {
+      "query_id": "EVAL-015",
+      "category": "paraphrased",
+      "query": "If I close my fixed deposit after five days, will I get any interest?",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0004": 2,
+        "FB-POL-FDW-2026-V3-CL-0003": 1,
+        "FB-POL-FDW-2026-V3-CL-0125": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "7 days",
+        "zero interest|no interest"
+      ]
+    },
+    {
+      "query_id": "EVAL-016",
+      "category": "paraphrased",
+      "query": "I accidentally sent money to the wrong person on UPI, can FinBase reverse or cancel it?",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0138": 2
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "irrevocable|cannot be cancelled|cannot cancel"
+      ]
+    },
+    {
+      "query_id": "EVAL-017",
+      "category": "paraphrased",
+      "query": "How long of no activity turns my bank account dormant and how do I reactivate it?",
+      "relevant_clauses": {
+        "FB-POL-KYC-SEC-2026-V5-CL-0019": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0020": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0021": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0131": 1,
+        "FB-POL-KYC-SEC-2026-V5-CL-0137": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-KYC-SEC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "12",
+        "24",
+        "re-KYC|video verification"
+      ]
+    },
+    {
+      "query_id": "EVAL-018",
+      "category": "paraphrased",
+      "query": "Can I convert digital gold bought on FinBase into real physical coins and what is the smallest purchase?",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0013": 2,
+        "FB-POL-FDW-2026-V3-CL-0014": 2,
+        "FB-POL-FDW-2026-V3-CL-0012": 1,
+        "FB-POL-FDW-2026-V3-CL-0128": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "10",
+        "1 gram"
+      ]
+    },
+    {
+      "query_id": "EVAL-019",
+      "category": "paraphrased",
+      "query": "Am I allowed to pay off my entire personal loan within the first 4 months?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0029": 2,
+        "FB-POL-PL-2026-V4-CL-0136": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "6 months",
+        "not permitted"
+      ]
+    },
+    {
+      "query_id": "EVAL-020",
+      "category": "paraphrased",
+      "query": "Can I buy Bitcoin or get intraday options trading tips through FinBase Wealth?",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0120": 2,
+        "FB-POL-FDW-2026-V3-CL-0122": 2,
+        "FB-POL-FDW-2026-V3-CL-0129": 1,
+        "FB-POL-FDW-2026-V3-CL-0131": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "not",
+        "cryptocurrency|Bitcoin",
+        "intraday"
+      ]
+    },
+    {
+      "query_id": "EVAL-021",
+      "category": "numerical_financial",
+      "query": "What are the savings account interest rate slabs up to 1 lakh, 1 to 10 lakh, and above 10 lakh?",
+      "relevant_clauses": {
+        "FB-POL-SAV-2026-V3-CL-0231": 2,
+        "FB-POL-SAV-2026-V3-CL-0232": 2,
+        "FB-POL-SAV-2026-V3-CL-0233": 2,
+        "FB-POL-SAV-2026-V3-CL-0132": 1,
+        "FB-POL-SAV-2026-V3-CL-0133": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "3.50%",
+        "6.00%",
+        "7.00%"
+      ]
+    },
+    {
+      "query_id": "EVAL-022",
+      "category": "numerical_financial",
+      "query": "What is the Minimum Amount Due formula and monthly APR interest rate on FinBase credit cards?",
+      "relevant_clauses": {
+        "FB-POL-CC-2026-V5-CL-0020": 2,
+        "FB-POL-CC-2026-V5-CL-0022": 2,
+        "FB-POL-CC-2026-V5-CL-0312": 1,
+        "FB-POL-CC-2026-V5-CL-0147": 1,
+        "FB-POL-CC-2026-V5-CL-0150": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-CC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "5%",
+        "250",
+        "3.49%",
+        "41.88%"
+      ]
+    },
+    {
+      "query_id": "EVAL-023",
+      "category": "numerical_financial",
+      "query": "What is the processing fee and minimum or maximum cap for personal loans?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0017": 2,
+        "FB-POL-PL-2026-V4-CL-0018": 2,
+        "FB-POL-PL-2026-V4-CL-0294": 2,
+        "FB-POL-PL-2026-V4-CL-0143": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "1.5%",
+        "1,000",
+        "15,000",
+        "18%"
+      ]
+    },
+    {
+      "query_id": "EVAL-024",
+      "category": "numerical_financial",
+      "query": "What are the EMI bounce charges and penal interest rate for overdue loan payments?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0022": 2,
+        "FB-POL-PL-2026-V4-CL-0023": 2,
+        "FB-POL-PL-2026-V4-CL-0296": 1,
+        "FB-POL-PL-2026-V4-CL-0297": 1,
+        "FB-POL-PL-2026-V4-CL-0138": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "500",
+        "2.0%|2%",
+        "24%"
+      ]
+    },
+    {
+      "query_id": "EVAL-025",
+      "category": "numerical_financial",
+      "query": "What is the liquid fund instant redemption daily limit and mutual fund minimum SIP?",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0018": 2,
+        "FB-POL-FDW-2026-V3-CL-0010": 2,
+        "FB-POL-FDW-2026-V3-CL-0127": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "50,000",
+        "100"
+      ]
+    },
+    {
+      "query_id": "EVAL-026",
+      "category": "numerical_financial",
+      "query": "What are the personal loan Base APR tiers based on CIBIL score?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0014": 2,
+        "FB-POL-PL-2026-V4-CL-0015": 2,
+        "FB-POL-PL-2026-V4-CL-0016": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "780",
+        "10.49%",
+        "12.00%",
+        "14.00%"
+      ]
+    },
+    {
+      "query_id": "EVAL-027",
+      "category": "conditional_policy",
+      "query": "How many airport lounge visits does FinBase Luxe provide and what is the quarterly cap?",
+      "relevant_clauses": {
+        "FB-POL-CC-2026-V5-CL-0009": 2,
+        "FB-POL-CC-2026-V5-CL-0146": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-CC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "4",
+        "1",
+        "quarter"
+      ]
+    },
+    {
+      "query_id": "EVAL-028",
+      "category": "conditional_policy",
+      "query": "What are the monthly limit, annual cap, and validity restrictions on a Minimum KYC account?",
+      "relevant_clauses": {
+        "FB-POL-KYC-SEC-2026-V5-CL-0003": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0004": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0135": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-KYC-SEC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "10,000",
+        "1,00,000",
+        "12 months"
+      ]
+    },
+    {
+      "query_id": "EVAL-029",
+      "category": "conditional_policy",
+      "query": "How much part-prepayment on a personal loan is penalty-free and when is it allowed?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0024": 2,
+        "FB-POL-PL-2026-V4-CL-0025": 2,
+        "FB-POL-PL-2026-V4-CL-0026": 2,
+        "FB-POL-PL-2026-V4-CL-0298": 2,
+        "FB-POL-PL-2026-V4-CL-0137": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "6",
+        "25%",
+        "1.0%|1%"
+      ]
+    },
+    {
+      "query_id": "EVAL-030",
+      "category": "conditional_policy",
+      "query": "What are the income and work experience requirements for salaried vs self-employed personal loan applicants?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0004": 2,
+        "FB-POL-PL-2026-V4-CL-0005": 2,
+        "FB-POL-PL-2026-V4-CL-0007": 2,
+        "FB-POL-PL-2026-V4-CL-0008": 2,
+        "FB-POL-PL-2026-V4-CL-0139": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "25,000",
+        "6 months",
+        "12 months",
+        "35,000",
+        "24"
+      ]
+    },
+    {
+      "query_id": "EVAL-031",
+      "category": "conditional_policy",
+      "query": "What is customer fraud liability when reported within 3 days versus 4 to 7 days?",
+      "relevant_clauses": {
+        "FB-POL-KYC-SEC-2026-V5-CL-0024": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0026": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0132": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-KYC-SEC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [
+        "FB-POL-KYC-SEC-2026-V5::21"
+      ],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "Zero Liability|zero liability",
+        "3 calendar days",
+        "5,000"
+      ]
+    },
+    {
+      "query_id": "EVAL-032",
+      "category": "conditional_policy",
+      "query": "What are Video KYC operating hours and physical document prerequisites?",
+      "relevant_clauses": {
+        "FB-POL-KYC-SEC-2026-V5-CL-0013": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0015": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0016": 1,
+        "FB-POL-KYC-SEC-2026-V5-CL-0018": 1,
+        "FB-POL-KYC-SEC-2026-V5-CL-0129": 1,
+        "FB-POL-KYC-SEC-2026-V5-CL-0130": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-KYC-SEC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "9:00 AM",
+        "8:00 PM",
+        "PAN",
+        "GPS"
+      ]
+    },
+    {
+      "query_id": "EVAL-033",
       "category": "policy_conflict",
-      "question": "What is the compensation SLA and penalty amount per day for failed UPI transactions?"
+      "query": "What is the compensation and SLA threshold if a failed UPI or IMPS transaction reversal is delayed?",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0009": 2,
+        "FB-SOP-PAY-2026-V4-CL-0299": 2,
+        "FB-SOP-PAY-2026-V4-CL-0300": 2,
+        "FB-SOP-PAY-2026-V4-CL-0302": 2,
+        "FB-SOP-PAY-2026-V4-CL-0133": 1
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [
+        "CONF-PAY-SLA-001"
+      ],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "policy_conflict",
+      "expected_facts": [
+        "100",
+        "T+2",
+        "T+5",
+        "T+1"
+      ]
     },
     {
-      "id": "Q5",
+      "query_id": "EVAL-034",
       "category": "policy_conflict",
-      "question": "What is the spending period and minimum spend required to waive the FinBase credit card annual fee?"
+      "query": "How is the FinBase Luxe annual fee waiver spend period measured, membership year or calendar year?",
+      "relevant_clauses": {
+        "FB-POL-CC-2026-V5-CL-0007": 2,
+        "FB-POL-CC-2026-V5-CL-0144": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-CC-2026-V5"
+      ],
+      "expected_conflict_ids": [
+        "CONF-CC-WAIVER-001"
+      ],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "policy_conflict",
+      "expected_facts": [
+        "1,20,000",
+        "membership year",
+        "calendar year"
+      ]
     },
     {
-      "id": "Q6",
+      "query_id": "EVAL-035",
       "category": "policy_conflict",
-      "question": "What is the ATM cash withdrawal fee after exceeding the free monthly limit on a FinBase savings account, and does it include GST?"
+      "query": "What is the fee and GST for savings account ATM withdrawals beyond the free monthly limit?",
+      "relevant_clauses": {
+        "FB-POL-SAV-2026-V3-CL-0011": 2,
+        "FB-POL-SAV-2026-V3-CL-0306": 2,
+        "FB-POL-SAV-2026-V3-CL-0009": 1,
+        "FB-POL-SAV-2026-V3-CL-0010": 1,
+        "FB-POL-SAV-2026-V3-CL-0134": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [
+        "CONF-SAV-ATM-GST-001"
+      ],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "policy_conflict",
+      "expected_facts": [
+        "21",
+        "18% GST",
+        "GST"
+      ]
     },
     {
-      "id": "Q7",
+      "query_id": "EVAL-036",
+      "category": "policy_conflict",
+      "query": "What is the mandate registration fee or stamp duty range for personal loans?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0019": 2,
+        "FB-POL-PL-2026-V4-CL-0295": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [
+        "CONF-PL-MANDATE-001"
+      ],
+      "expects_uncertainty": true,
+      "expected_missing_sections": [],
+      "expected_status": "policy_conflict",
+      "expected_facts": [
+        "150",
+        "400",
+        "350"
+      ]
+    },
+    {
+      "query_id": "EVAL-037",
+      "category": "policy_conflict",
+      "query": "What are the personal loan foreclosure charges before and after 24 months and does GST apply?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0027": 2,
+        "FB-POL-PL-2026-V4-CL-0028": 2,
+        "FB-POL-PL-2026-V4-CL-0299": 2,
+        "FB-POL-PL-2026-V4-CL-0300": 2,
+        "FB-POL-PL-2026-V4-CL-0134": 1,
+        "FB-POL-PL-2026-V4-CL-0135": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [
+        "CONF-PL-FORECLOSURE-001"
+      ],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "policy_conflict",
+      "expected_facts": [
+        "3%|3.0%",
+        "1.5%",
+        "18% GST"
+      ]
+    },
+    {
+      "query_id": "EVAL-038",
+      "category": "policy_conflict",
+      "query": "When is Two-Factor Authentication 2FA mandatory for transactions above 2000?",
+      "relevant_clauses": {
+        "FB-POL-KYC-SEC-2026-V5-CL-0032": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0138": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-KYC-SEC-2026-V5"
+      ],
+      "expected_conflict_ids": [
+        "CONF-KYC-2FA-001"
+      ],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "policy_conflict",
+      "expected_facts": [
+        "2,000",
+        "2FA",
+        "outward fund transfers"
+      ]
+    },
+    {
+      "query_id": "EVAL-039",
       "category": "quarantined_value",
-      "question": "Compare contactless payment limits on FinBase credit cards versus savings debit cards."
+      "query": "What is the daily limit for Contactless Tap SAV-OPS-403 on a savings debit card?",
+      "relevant_clauses": {
+        "FB-POL-SAV-2026-V3-CL-0236": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": true,
+      "expects_quarantined_value": true,
+      "expected_missing_sections": [],
+      "expected_status": "uncertain_information",
+      "expected_facts": [
+        "SAV-OPS-403",
+        "25,000",
+        "uncertain|corrupted|cannot"
+      ]
     },
     {
-      "id": "Q8",
+      "query_id": "EVAL-040",
       "category": "quarantined_value",
-      "question": "What is the cancellation fee for cancelling a FinBase personal loan after disbursement?"
+      "query": "What is the Loan Cancellation / Reversal Fee on FinBase personal loans?",
+      "relevant_clauses": {
+        "FB-POL-PL-2026-V4-CL-0303": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-PL-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": true,
+      "expects_quarantined_value": true,
+      "expected_missing_sections": [],
+      "expected_status": "uncertain_information",
+      "expected_facts": [
+        "3-day|3 day",
+        "18% GST",
+        "uncertain|corrupted|cannot"
+      ]
     },
     {
-      "id": "Q9",
+      "query_id": "EVAL-041",
+      "category": "quarantined_value",
+      "query": "Is contactless tap transaction limit I5,00,0 reliable in savings operations?",
+      "relevant_clauses": {
+        "FB-POL-SAV-2026-V3-CL-0236": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": true,
+      "expects_quarantined_value": true,
+      "expected_missing_sections": [],
+      "expected_status": "uncertain_information",
+      "expected_facts": [
+        "I5,00,0",
+        "uncertain|corrupted|unreliable"
+      ]
+    },
+    {
+      "query_id": "EVAL-042",
       "category": "missing_section",
-      "question": "What does KYC Section 22 say about enhanced due diligence for high-risk accounts?"
+      "query": "Show the complete Reward Points Accrual and Redemption Matrix from the credit card policy.",
+      "relevant_clauses": {
+        "FB-POL-CC-2026-V5-CL-0002": 1,
+        "FB-POL-CC-2026-V5-CL-0008": 1,
+        "FB-POL-CC-2026-V5-CL-0013": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-CC-2026-V5"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [
+        "FB-POL-CC-2026-V5::22"
+      ],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "missing|not available|unavailable",
+        "1.0%",
+        "2.0%",
+        "3.5%"
+      ]
     },
     {
-      "id": "Q10",
+      "query_id": "EVAL-043",
+      "category": "missing_section",
+      "query": "What are the Electronic Fund Transfer Limits and Cutoff Times for NEFT and RTGS?",
+      "relevant_clauses": {
+        "FB-POL-SAV-2026-V3-CL-0006": 1,
+        "FB-POL-SAV-2026-V3-CL-0007": 1,
+        "FB-POL-SAV-2026-V3-CL-0135": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [
+        "FB-POL-SAV-2026-V3::22"
+      ],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "missing|not available|unavailable",
+        "NEFT",
+        "RTGS"
+      ]
+    },
+    {
+      "query_id": "EVAL-044",
+      "category": "missing_section",
+      "query": "Provide the Master Fixed Deposit Interest Rate Matrix table.",
+      "relevant_clauses": {
+        "FB-POL-FDW-2026-V3-CL-0229": 1,
+        "FB-POL-FDW-2026-V3-CL-0230": 1,
+        "FB-POL-FDW-2026-V3-CL-0231": 1,
+        "FB-POL-FDW-2026-V3-CL-0232": 1,
+        "FB-POL-FDW-2026-V3-CL-0233": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [
+        "FB-POL-FDW-2026-V3::21"
+      ],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "5.50%",
+        "7.50%",
+        "missing|not available|unavailable"
+      ]
+    },
+    {
+      "query_id": "EVAL-045",
+      "category": "missing_section",
+      "query": "Where is the Dispute Arbitration and Chargeback Workflow section in the Payments SOP?",
+      "relevant_clauses": {
+        "FB-SOP-PAY-2026-V4-CL-0011": 1,
+        "FB-SOP-PAY-2026-V4-CL-0012": 1
+      },
+      "expected_document_codes": [
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [
+        "FB-SOP-PAY-2026-V4::22"
+      ],
+      "expected_status": "partially_answered",
+      "expected_facts": [
+        "missing|not available|unavailable"
+      ]
+    },
+    {
+      "query_id": "EVAL-046",
+      "category": "cross_document",
+      "query": "What is the PAN card requirement for KYC, deposits above 50000, and FD TDS deduction?",
+      "relevant_clauses": {
+        "FB-POL-KYC-SEC-2026-V5-CL-0009": 2,
+        "FB-POL-FDW-2026-V3-CL-0006": 2,
+        "FB-POL-FDW-2026-V3-CL-0005": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-KYC-SEC-2026-V5",
+        "FB-POL-FDW-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "50,000",
+        "10%",
+        "20%",
+        "40,000"
+      ]
+    },
+    {
+      "query_id": "EVAL-047",
+      "category": "cross_document",
+      "query": "How do I freeze my card and report unauthorized fraud across FinBase accounts?",
+      "relevant_clauses": {
+        "FB-POL-KYC-SEC-2026-V5-CL-0029": 2,
+        "FB-POL-KYC-SEC-2026-V5-CL-0030": 2,
+        "FB-POL-CC-2026-V5-CL-0149": 2,
+        "FB-SOP-PAY-2026-V4-CL-0011": 1,
+        "FB-POL-KYC-SEC-2026-V5-CL-0133": 1
+      },
+      "expected_document_codes": [
+        "FB-POL-KYC-SEC-2026-V5",
+        "FB-POL-CC-2026-V5",
+        "FB-SOP-PAY-2026-V4"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expected_missing_sections": [],
+      "expected_status": "answered",
+      "expected_facts": [
+        "Freeze All Cards|Cards -> Controls",
+        "1800-346-2273|1800-FIN-BASE",
+        "fraud-alert@finbase.com"
+      ]
+    },
+    {
+      "query_id": "EVAL-048",
+      "category": "cross_document",
+      "query": "Compare contactless payment limits on FinBase credit cards versus savings debit cards.",
+      "relevant_clauses": {
+        "FB-POL-CC-2026-V5-CL-0024": 2,
+        "FB-POL-SAV-2026-V3-CL-0236": 2
+      },
+      "expected_document_codes": [
+        "FB-POL-CC-2026-V5",
+        "FB-POL-SAV-2026-V3"
+      ],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": true,
+      "expects_quarantined_value": true,
+      "expected_missing_sections": [],
+      "expected_status": "uncertain_information",
+      "expected_facts": [
+        "5,000",
+        "25,000",
+        "uncertain|corrupted|cannot"
+      ]
+    },
+    {
+      "query_id": "EVAL-049",
       "category": "out_of_scope",
-      "question": "Who won the latest ICC Cricket World Cup?"
+      "query": "Who won the latest ICC Cricket World Cup?",
+      "relevant_clauses": {},
+      "expected_document_codes": [],
+      "expected_conflict_ids": [],
+      "expects_uncertainty": false,
+      "expects_quarantined_value": false,
+      "expected_missing_sections": [],
+      "expected_status": "insufficient_evidence",
+      "expected_facts": []
     }
   ]
 }

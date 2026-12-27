@@ -39,13 +39,12 @@ class Settings(BaseSettings):
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     LOG_FORMAT: Literal["json", "text"] = "json"
 
-    # Gemini LLM configuration
-    GOOGLE_API_KEY: SecretStr | None = None
-    GEMINI_API_KEY: SecretStr | None = None
-    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
-    GEMINI_TEMPERATURE: float = 0.0
-    GEMINI_TIMEOUT_SECONDS: float = 30.0
-    GEMINI_MAX_RETRIES: int = 2
+    # OpenAI LLM configuration
+    OPENAI_API_KEY: SecretStr | None = None
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    OPENAI_TEMPERATURE: float = 0.0
+    OPENAI_TIMEOUT_SECONDS: float = 30.0
+    OPENAI_MAX_RETRIES: int = 2
 
     # Qdrant vector store configuration
     QDRANT_MODE: Literal["local", "server", "memory"] = "local"
@@ -62,11 +61,10 @@ class Settings(BaseSettings):
     STRUCTURED_DIR: str = "data/structured"
 
     # Embedding model configuration
-    EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
-    EMBEDDING_DEVICE: str = "auto"
-    EMBEDDING_BATCH_SIZE: int = 32
-    EMBEDDING_DIMENSION: int = 384
-    BGE_QUERY_INSTRUCTION: str = "Represent this sentence for searching relevant passages: "
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    EMBEDDING_DEVICE: str = "openai-api"
+    EMBEDDING_BATCH_SIZE: int = 100
+    EMBEDDING_DIMENSION: int = 1536
 
     # Hybrid Retrieval & RRF configuration
     DENSE_TOP_K: int = 20
@@ -121,14 +119,14 @@ class Settings(BaseSettings):
             return cleaned if cleaned else None
         return value
 
-    @field_validator("GOOGLE_API_KEY", "GEMINI_API_KEY", "QDRANT_API_KEY", mode="before")
+    @field_validator("OPENAI_API_KEY", "QDRANT_API_KEY", mode="before")
     @classmethod
     def empty_secret_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value
 
-    @field_validator("GEMINI_MODEL", "EMBEDDING_MODEL")
+    @field_validator("OPENAI_MODEL", "EMBEDDING_MODEL")
     @classmethod
     def validate_non_empty_model_name(cls, value: str) -> str:
         cleaned = value.strip()
@@ -153,26 +151,25 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_environment_requirements(self) -> "Settings":
-        if self.ENVIRONMENT == "production" and not self.has_gemini_api_key:
+        if self.ENVIRONMENT == "production" and not self.has_openai_api_key:
             raise ValueError(
-                "GEMINI_API_KEY (or GOOGLE_API_KEY) is required when ENVIRONMENT is 'production'."
+                "OPENAI_API_KEY is required when ENVIRONMENT is 'production'."
             )
         return self
 
     @property
-    def resolved_gemini_api_key(self) -> str | None:
-        """Return configured Gemini API key from GOOGLE_API_KEY or GEMINI_API_KEY."""
-        for candidate in (self.GOOGLE_API_KEY, self.GEMINI_API_KEY):
-            if candidate is not None:
-                cleaned = candidate.get_secret_value().strip()
-                if cleaned:
-                    return cleaned
+    def resolved_openai_api_key(self) -> str | None:
+        """Return configured OpenAI API key from OPENAI_API_KEY."""
+        if self.OPENAI_API_KEY is not None:
+            cleaned = self.OPENAI_API_KEY.get_secret_value().strip()
+            if cleaned:
+                return cleaned
         return None
 
     @property
-    def has_gemini_api_key(self) -> bool:
-        """Return True if a non-empty Gemini API key is configured."""
-        return self.resolved_gemini_api_key is not None
+    def has_openai_api_key(self) -> bool:
+        """Return True if a non-empty OpenAI API key is configured."""
+        return self.resolved_openai_api_key is not None
 
     @property
     def has_qdrant_api_key(self) -> bool:

@@ -73,7 +73,7 @@ class InsufficientEvidenceError(FinBaseError):
 
 
 class ExternalServiceError(FinBaseError):
-    """Raised when an upstream service (e.g., Gemini, Qdrant) fails."""
+    """Raised when an upstream service (e.g., OpenAI, Qdrant) fails."""
 
     status_code = 502
     error_code = "EXTERNAL_SERVICE_ERROR"

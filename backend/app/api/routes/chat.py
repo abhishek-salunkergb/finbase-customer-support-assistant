@@ -19,7 +19,7 @@ def chat(
     request: ChatRequest,
     service: AnswerService = Depends(get_answer_service),
 ) -> ChatResponse:
-    """Answer a FinBase customer question using verified policy retrieval and Gemini."""
+    """Answer a FinBase customer question using verified policy retrieval and OpenAI."""
     return service.generate_answer(request)
 
 

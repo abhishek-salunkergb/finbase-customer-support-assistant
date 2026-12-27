@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api/v1/knowledge", tags=["knowledge"])
 def knowledge_health(
     service: KnowledgeService = Depends(get_knowledge_service),
 ) -> KnowledgeHealthResponse:
-    """Return readiness and statistics for SQLite, Qdrant, BGE embeddings, and BM25."""
+    """Return readiness and statistics for SQLite, Qdrant, OpenAI embeddings, and BM25."""
     return service.get_health()
 
 
@@ -37,7 +37,7 @@ def index_knowledge(
     request: IndexKnowledgeRequest = Body(default_factory=IndexKnowledgeRequest),
     service: KnowledgeService = Depends(get_knowledge_service),
 ) -> IndexKnowledgeResponse:
-    """Execute idempotent structured DB seeding, BGE embedding upsert, and BM25 indexing."""
+    """Execute idempotent structured DB seeding, OpenAI embedding upsert, and BM25 indexing."""
     return service.run_indexing(rebuild=request.rebuild)
 
 

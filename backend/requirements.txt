@@ -1,4 +1,4 @@
-# Core Backend & Testing Dependencies
+# Core Backend Dependencies
 fastapi>=0.115.0,<1.0.0
 uvicorn[standard]>=0.32.0,<1.0.0
 pydantic>=2.9.0,<3.0.0
@@ -8,14 +8,12 @@ python-dotenv>=1.0.1,<2.0.0
 # PDF Ingestion & Processing
 pymupdf>=2.3,<3.0
 
-# Structured Policy Store, Embeddings, Vector Store, BM25 & LangChain
+# Structured Policy Store, Vector Store, BM25 & LangChain
 sqlalchemy>=2.0.35,<3.0.0
 qdrant-client>=1.12.0,<2.0.0
 rank-bm25>=0.2.2,<1.0.0
-sentence-transformers>=3.2.0,<7.0.0
 langchain-core>=0.3.0,<2.0.0
-langchain-huggingface>=0.1.2,<2.0.0
 langchain-qdrant>=0.2.0,<2.0.0
 
-# Gemini LLM Integration
-langchain-google-genai>=4.0.0,<5.0.0
+# OpenAI LLM & Embeddings Integration
+langchain-openai>=0.3.0,<2.0.0

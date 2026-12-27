@@ -112,7 +112,7 @@ class KnowledgeService:
             self._index_lock.release()
 
     def get_health(self) -> KnowledgeHealthResponse:
-        """Report health and readiness across SQLite, Qdrant, BGE embeddings, and BM25."""
+        """Report health and readiness across SQLite, Qdrant, OpenAI embeddings, and BM25."""
         sqlite_health = self.policy_db.get_health_stats()
         qdrant_health = self.qdrant_store.health_check()
         bm25_health = self.bm25_retriever.health_check()

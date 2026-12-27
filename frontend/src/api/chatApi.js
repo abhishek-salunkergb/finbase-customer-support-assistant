@@ -1,5 +1,17 @@
-const RAW_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+const RAW_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ??
+  (import.meta.env.DEV ? "http://localhost:8000" : "")
+).trim();
 export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
+
+function assertApiBaseUrl() {
+  if (!API_BASE_URL) {
+    throw new FinBaseApiError(
+      "Backend API URL is not configured. Set VITE_API_BASE_URL in your deployment environment.",
+      { errorCode: "FRONTEND_CONFIG_ERROR" }
+    );
+  }
+}
 
 export class FinBaseApiError extends Error {
   constructor(message, { statusCode = null, errorCode = null, details = null } = {}) {
@@ -12,27 +24,35 @@ export class FinBaseApiError extends Error {
 }
 
 export async function checkBackendHealth() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/health`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) {
-      return { online: false, detail: `HTTP ${response.status}` };
+    if (!API_BASE_URL) {
+      return {
+        online: false,
+        openaiStatus: "offline",
+        openaiDetail: "VITE_API_BASE_URL is not configured.",
+      };
     }
-    const data = await response.json();
-    const geminiCheck = data?.checks?.gemini;
-    return {
-      online: data?.status === "ok",
-      geminiStatus: geminiCheck?.status || "unknown",
-      geminiDetail: geminiCheck?.detail || "",
-    };
-  } catch {
-    return { online: false, geminiStatus: "offline", geminiDetail: "" };
-  }
+    try {
+      const response = await fetch(`${API_BASE_URL}/health`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        return { online: false, detail: `HTTP ${response.status}` };
+      }
+      const data = await response.json();
+      const openaiCheck = data?.checks?.openai;
+      return {
+        online: data?.status === "ok",
+        openaiStatus: openaiCheck?.status || "unknown",
+        openaiDetail: openaiCheck?.detail || "",
+      };
+    } catch {
+      return { online: false, openaiStatus: "offline", openaiDetail: "" };
+    }
 }
 
 export async function sendChatQuestion(question, topK = 5, conversationContext = []) {
+  assertApiBaseUrl();
   let response;
   try {
     response = await fetch(`${API_BASE_URL}/api/v1/chat`, {
@@ -80,6 +100,7 @@ export async function streamChatQuestion(
   question,
   { topK = 5, conversationContext = [], onToken, onDone, signal } = {}
 ) {
+  assertApiBaseUrl();
   let response;
   try {
     response = await fetch(`${API_BASE_URL}/api/v1/chat/stream`, {

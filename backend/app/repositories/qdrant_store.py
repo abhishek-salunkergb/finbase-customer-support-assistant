@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import shutil
 from typing import Any, Literal
 import uuid
 
@@ -111,10 +112,39 @@ class QdrantPolicyRepository:
                 encoding="utf-8",
             )
 
+    def _purge_local_collection(self) -> None:
+        """Delete persisted local collection state safely even if partially corrupted."""
+        if self.mode != "local" or self.local_path is None:
+            return
+        self.close()
+        collection_dir = self.local_path / "collection" / self.collection_name
+        if collection_dir.exists():
+            shutil.rmtree(collection_dir, ignore_errors=False)
+        meta_file = self._meta_file_path
+        if meta_file is not None and meta_file.exists():
+            meta_file.unlink()
+        qdrant_meta_path = self.local_path / "meta.json"
+        if qdrant_meta_path.exists():
+            try:
+                qdrant_meta = json.loads(qdrant_meta_path.read_text(encoding="utf-8"))
+                collections = qdrant_meta.get("collections")
+                if isinstance(collections, dict) and self.collection_name in collections:
+                    del collections[self.collection_name]
+                    qdrant_meta_path.write_text(json.dumps(qdrant_meta), encoding="utf-8")
+            except (json.JSONDecodeError, OSError):
+                qdrant_meta_path.unlink(missing_ok=True)
+
     def ensure_collection(self, *, rebuild: bool = False) -> None:
         """Create or validate Qdrant collection without silently replacing incompatible schemas."""
-        client = self._get_client()
         expected_dim = self.embedding_service.expected_dimension
+        if rebuild and self.mode == "local" and self.local_path is not None:
+            logger.warning(
+                "Rebuilding local Qdrant collection",
+                extra={"collection_name": self.collection_name},
+            )
+            self._purge_local_collection()
+
+        client = self._get_client()
         exists = client.collection_exists(self.collection_name)
 
         if exists and rebuild:

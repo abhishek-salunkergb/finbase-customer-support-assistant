@@ -21,8 +21,16 @@ MISSING_SECTION_HINTS: dict[tuple[str, str], tuple[str, ...]] = {
     ("FB-SOP-PAY-2026-V4", "22"): ("dispute arbitration", "chargeback workflow", "arbitration workflow"),
     ("FB-POL-CC-2026-V5", "22"): ("reward points", "reward redemption", "redemption matrix", "redeem points", "points accrual"),
     ("FB-POL-SAV-2026-V3", "22"): ("cutoff time", "cut-off time", "eft cutoff", "fund transfer cutoff", "neft cutoff", "rtgs cutoff"),
-    ("FB-POL-KYC-SEC-2026-V5", "21"): ("zero liability fraud policy", "reporting timelines"),
-    ("FB-POL-KYC-SEC-2026-V5", "22"): ("video kyc operating standards", "technical prerequisites"),
+    ("FB-POL-KYC-SEC-2026-V5", "21"): (
+        "zero liability fraud policy",
+        "reporting timelines",
+        "fraud liability",
+    ),
+    ("FB-POL-KYC-SEC-2026-V5", "22"): (
+        "video kyc operating standards",
+        "technical prerequisites",
+        "enhanced due diligence",
+    ),
 }
 
 
@@ -99,8 +107,19 @@ class PolicyEvidenceValidator:
 
             matched = any(h in query_lower for h in hints)
             if not matched:
-                # Fallback token overlap: skip generic financial nouns so savings/loan queries
-                # do not falsely trigger unrelated FD/EFT missing-section warnings.
+                # Match explicit section-number queries scoped to this document (e.g., "KYC Section 22").
+                doc_title_tokens = {
+                    t
+                    for t in re.findall(r"[a-z0-9]+", doc.document_title.lower() if doc else "")
+                    if len(t) >= 3 and t not in {"finbase", "master", "manual", "policy", "guidelines", "document", "sop"}
+                }
+                if f"section {sec_num}" in query_lower and (doc_title_tokens & query_tokens):
+                    matched = True
+
+            if not matched:
+                # Fallback token overlap: exclude product nouns and generic structure terms so routine
+                # queries (e.g., Form 15G on fixed deposits, Video KYC hours) do not falsely trigger
+                # unrelated missing-section warnings.
                 title_tokens = {
                     t for t in re.findall(r"[a-z0-9]+", sec_title.lower())
                     if len(t) >= 4
@@ -119,6 +138,23 @@ class PolicyEvidenceValidator:
                         "limits",
                         "account",
                         "times",
+                        "fixed",
+                        "deposit",
+                        "deposits",
+                        "credit",
+                        "card",
+                        "cards",
+                        "savings",
+                        "personal",
+                        "loan",
+                        "loans",
+                        "operating",
+                        "technical",
+                        "prerequisites",
+                        "electronic",
+                        "fund",
+                        "transfer",
+                        "video",
                     }
                 }
                 if len(title_tokens & query_tokens) >= 2:

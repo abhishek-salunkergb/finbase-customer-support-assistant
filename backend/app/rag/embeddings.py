@@ -1,69 +1,66 @@
-"""Local BGE embedding service integrated with LangChain HuggingFaceEmbeddings."""
+"""Embedding service abstractions and OpenAI API embedding integration."""
 
-from abc import ABC, abstractmethod
+from __future__ import annotations
+
+import logging
 import math
+from abc import ABC, abstractmethod
 
 from langchain_core.embeddings import Embeddings
 
-from ..core.exceptions import ExternalServiceError
-from ..core.logging import get_logger
+from app.core.exceptions import ConfigurationError, ExternalServiceError
 
-logger = get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class BaseEmbeddingService(Embeddings, ABC):
-    """Abstract LangChain-compatible embedding interface with runtime dimension checks."""
+    """Abstract embedding interface extending LangChain Embeddings for Qdrant compatibility."""
 
     @property
     @abstractmethod
     def model_name(self) -> str:
-        """Return configured embedding model identifier."""
+        """Configured embedding model identifier."""
 
     @property
     @abstractmethod
     def expected_dimension(self) -> int:
-        """Return expected embedding vector dimension."""
+        """Expected embedding vector dimension."""
 
     @property
     @abstractmethod
     def is_loaded(self) -> bool:
-        """Return True when the underlying embedding model is initialized in memory."""
+        """Whether the embedding client has been initialized."""
 
     @property
     @abstractmethod
     def device(self) -> str:
-        """Return resolved compute device ('cpu' or 'cuda')."""
+        """Execution backend label (e.g., 'openai-api')."""
+
+    @abstractmethod
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        """Embed a batch of document texts into normalized dense vectors."""
+
+    @abstractmethod
+    def embed_query(self, text: str) -> list[float]:
+        """Embed a single retrieval query into a normalized dense vector."""
 
 
-class BgeEmbeddingService(BaseEmbeddingService):
-    """Deterministic local BGE embedding service using LangChain HuggingFaceEmbeddings."""
+class OpenAIEmbeddingService(BaseEmbeddingService):
+    """Lightweight OpenAI embedding service via LangChain (zero local PyTorch/model RAM)."""
 
     def __init__(
         self,
         *,
-        model_name: str = "BAAI/bge-small-en-v1.5",
-        expected_dimension: int = 384,
-        device: str = "auto",
-        batch_size: int = 32,
-        query_instruction: str = "Represent this sentence for searching relevant passages: ",
+        api_key: str | None,
+        model_name: str = "text-embedding-3-small",
+        expected_dimension: int = 1536,
+        batch_size: int = 100,
     ) -> None:
+        self._api_key = (api_key or "").strip()
         self._model_name = model_name
         self._expected_dimension = expected_dimension
-        self._batch_size = batch_size
-        self._query_instruction = query_instruction
-        self._device = self._resolve_device(device)
+        self._batch_size = max(1, batch_size)
         self._backend: Embeddings | None = None
-
-    @staticmethod
-    def _resolve_device(requested_device: str) -> str:
-        if requested_device != "auto":
-            return requested_device
-        try:
-            import torch
-
-            return "cuda" if torch.cuda.is_available() else "cpu"
-        except Exception:
-            return "cpu"
 
     @property
     def model_name(self) -> str:
@@ -79,52 +76,47 @@ class BgeEmbeddingService(BaseEmbeddingService):
 
     @property
     def device(self) -> str:
-        return self._device
+        return "openai-api"
 
     def _get_backend(self) -> Embeddings:
         if self._backend is not None:
             return self._backend
+
+        if not self._api_key:
+            raise ConfigurationError(
+                "OpenAI API key is not configured for embeddings. Set OPENAI_API_KEY in your environment."
+            )
+
         try:
-            from langchain_huggingface import HuggingFaceEmbeddings
+            from langchain_openai import OpenAIEmbeddings
 
             logger.info(
-                "Loading local embedding model",
+                "Initializing OpenAI embedding client",
                 extra={
                     "model_name": self._model_name,
-                    "device": self._device,
+                    "expected_dimension": self._expected_dimension,
                     "batch_size": self._batch_size,
                 },
             )
-            backend = HuggingFaceEmbeddings(
-                model_name=self._model_name,
-                model_kwargs={"device": self._device},
-                encode_kwargs={
-                    "normalize_embeddings": True,
-                    "batch_size": self._batch_size,
-                },
-                query_encode_kwargs={
-                    "normalize_embeddings": True,
-                    "prompt": self._query_instruction,
-                },
+            self._backend = OpenAIEmbeddings(
+                model=self._model_name,
+                api_key=self._api_key,
+                dimensions=self._expected_dimension,
             )
-            # Runtime dimension and normalization sanity check
-            probe = backend.embed_query("FinBase policy dimension verification")
-            self._validate_vector(probe)
-            self._backend = backend
-            return backend
-        except ExternalServiceError:
+            return self._backend
+        except ConfigurationError:
             raise
         except Exception as exc:
             logger.exception(
-                "Failed to load BGE embedding model",
-                extra={"model_name": self._model_name, "device": self._device},
+                "Failed to initialize OpenAI embedding client",
+                extra={"model_name": self._model_name},
             )
             raise ExternalServiceError(
-                f"Failed to load embedding model '{self._model_name}': {exc}",
-                details={"model_name": self._model_name, "device": self._device},
+                f"Failed to initialize OpenAI embedding model '{self._model_name}': {exc}",
+                details={"model_name": self._model_name},
             ) from exc
 
-    def _validate_vector(self, vector: list[float]) -> None:
+    def _l2_normalize(self, vector: list[float]) -> list[float]:
         if len(vector) != self._expected_dimension:
             raise ExternalServiceError(
                 f"Embedding dimension mismatch for '{self._model_name}': "
@@ -135,28 +127,51 @@ class BgeEmbeddingService(BaseEmbeddingService):
                 },
             )
         norm = math.sqrt(sum(v * v for v in vector))
-        if not (0.95 <= norm <= 1.05):
+        if norm <= 0.0:
             raise ExternalServiceError(
-                f"Embedding vector is not L2-normalized (norm={norm:.4f})."
+                f"Received zero-norm embedding vector from '{self._model_name}'."
             )
+        if 0.999 <= norm <= 1.001:
+            return list(vector)
+        return [v / norm for v in vector]
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        """Embed a batch of policy texts with normalization and dimension validation."""
+        """Embed a batch of policy texts into L2-normalized vectors via OpenAI Embeddings API."""
         if not texts:
             return []
         backend = self._get_backend()
-        vectors = backend.embed_documents(texts)
-        if len(vectors) != len(texts):
+        all_vectors: list[list[float]] = []
+        try:
+            for start in range(0, len(texts), self._batch_size):
+                batch = texts[start : start + self._batch_size]
+                raw_vectors = backend.embed_documents(batch)
+                if len(raw_vectors) != len(batch):
+                    raise ExternalServiceError(
+                        f"Embedding count mismatch: sent {len(batch)} texts, received {len(raw_vectors)} vectors."
+                    )
+                for vector in raw_vectors:
+                    all_vectors.append(self._l2_normalize(vector))
+        except (ConfigurationError, ExternalServiceError):
+            raise
+        except Exception as exc:
+            logger.exception("OpenAI document embedding request failed")
             raise ExternalServiceError(
-                f"Embedding count mismatch: sent {len(texts)} texts, received {len(vectors)} vectors."
-            )
-        if vectors:
-            self._validate_vector(vectors[0])
-        return vectors
+                f"OpenAI document embedding failed: {exc}",
+                details={"model_name": self._model_name},
+            ) from exc
+        return all_vectors
 
     def embed_query(self, text: str) -> list[float]:
-        """Embed a single retrieval query using the configured BGE query instruction."""
+        """Embed a single retrieval query into an L2-normalized vector via OpenAI Embeddings API."""
         backend = self._get_backend()
-        vector = backend.embed_query(text)
-        self._validate_vector(vector)
-        return vector
+        try:
+            raw_vector = backend.embed_query(text)
+            return self._l2_normalize(raw_vector)
+        except (ConfigurationError, ExternalServiceError):
+            raise
+        except Exception as exc:
+            logger.exception("OpenAI query embedding request failed")
+            raise ExternalServiceError(
+                f"OpenAI query embedding failed: {exc}",
+                details={"model_name": self._model_name},
+            ) from exc
